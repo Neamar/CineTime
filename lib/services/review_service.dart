@@ -1,4 +1,3 @@
-import 'package:cinetime/main.dart';
 import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/storage_service.dart';
 import 'package:cinetime/utils/_utils.dart';
@@ -83,7 +82,7 @@ class ReviewService {
   }
 
   static bool _isPopupEligible(int actionCount) {
-    if (App.androidSdkVersion < 21 || _requestedThisSession) return false;
+    if (_requestedThisSession) return false;
     if (_force) return true;
 
     final now = DateTime.now();

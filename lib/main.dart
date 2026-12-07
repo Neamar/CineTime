@@ -3,7 +3,6 @@ import 'package:cinetime/pages/_pages.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/error_widget.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fetcher/fetcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -32,13 +31,6 @@ Future<void> main() async {
   // Init Sentry first, to report errors thrown by the next init steps.
   // After the debugPrint override, otherwise it would replace Sentry's own debugPrint hook (release mode breadcrumbs).
   if (App.enableBugReport) await _initSentry();
-
-  // Get android version info
-  try {
-    App.androidSdkVersion = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-  } catch(e) {
-    // Ignore
-  }
 
   // Init intl package
   Intl.defaultLocale = App.defaultLocale.toString();
@@ -100,9 +92,6 @@ class App extends StatelessWidget {
   /// The [BuildContext] of the main navigator.
   /// We may use this on showMessage, showError, openDialog, etc.
   static BuildContext get navigatorContext => _navigatorKey.currentContext!;
-
-  /// Current android API version
-  static int androidSdkVersion = 0;
 
   // This widget is the root of your application.
   @override

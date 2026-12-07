@@ -31,7 +31,6 @@ dependencies:
   cached_network_image_ce: ^4.13.1
 
   # Device
-  device_info_plus: ^13.2.0
   in_app_update: ^5.0.0
   in_app_review: ^2.0.12
   sentry_flutter: ^9.30.0
