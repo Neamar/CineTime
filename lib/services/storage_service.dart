@@ -30,8 +30,15 @@ class StorageService {
   static Future<void> saveCountry(Country country) => _storage.setString(_countryKey, country.name);
   static Country? readCountry() => Country.values.firstWhereOrNull((c) => c.name == _storage.getString(_countryKey));
 
+  /// Keys of the data tied to an API provider, which is not valid anymore after switching country.
+  static const _providerKeys = [_selectedTheatersKey, _favoriteTheatersKey, _hiddenMoviesIdsKey];
+
   /// Whether there is data tied to an API provider (selected/favorite theaters, hidden movies).
-  static bool get hasProviderData => [_selectedTheatersKey, _favoriteTheatersKey, _hiddenMoviesIdsKey].any(_storage.containsKey);
+  static bool get hasProviderData => _providerKeys.any(_storage.containsKey);
+
+  /// Remove the data tied to the API provider (selected/favorite theaters, hidden movies), which is not valid anymore after switching country.
+  /// Other settings are kept.
+  static Future<void> clearProviderData() => Future.wait(_providerKeys.map(_storage.remove));
   //#endregion
 
   //#region Sorting
@@ -122,9 +129,44 @@ class StorageService {
   }
   //#endregion
 
-  /// Wipe all local storage. Used when switching country, since selected/favorite theaters and hidden movies are tied to the previous provider's data.
-  static Future<void> clear() async {
-    await _storage.clear();
-    await _storage.setBool(_migrationCompletedKey, true);   // Keep the flag, otherwise the legacy data would be re-imported on next launch
+  //#region Review
+  // Dates are stored as milliseconds since epoch.
+
+  /// When the app was first seen (date)
+  static const _reviewFirstSeenAtKey = 'reviewFirstSeenAt';
+
+  /// Number of positive action (int)
+  static const _reviewActionCountKey = 'reviewActionCount';
+
+  /// When a review was last requested, by the popup or a click on the banner (date)
+  static const _reviewLastRequestAtKey = 'reviewLastRequestAt';
+
+  /// When the banner was last dismissed with its cross (date)
+  static const _reviewBannerDismissedAtKey = 'reviewBannerDismissedAt';
+
+  /// When the banner was last clicked (date)
+  static const _reviewBannerClickedAtKey = 'reviewBannerClickedAt';
+
+  static DateTime? readReviewFirstSeenAt() => _readDateTime(_reviewFirstSeenAtKey);
+  static Future<void> saveReviewFirstSeenAt(DateTime value) => _saveDateTime(_reviewFirstSeenAtKey, value);
+
+  static int readReviewActionCount() => _storage.getInt(_reviewActionCountKey) ?? 0;
+  static Future<void> saveReviewActionCount(int value) => _storage.setInt(_reviewActionCountKey, value);
+
+  static DateTime? readReviewLastRequestAt() => _readDateTime(_reviewLastRequestAtKey);
+  static Future<void> saveReviewLastRequestAt(DateTime value) => _saveDateTime(_reviewLastRequestAtKey, value);
+
+  static DateTime? readReviewBannerDismissedAt() => _readDateTime(_reviewBannerDismissedAtKey);
+  static Future<void> saveReviewBannerDismissedAt(DateTime value) => _saveDateTime(_reviewBannerDismissedAtKey, value);
+
+  static DateTime? readReviewBannerClickedAt() => _readDateTime(_reviewBannerClickedAtKey);
+  static Future<void> saveReviewBannerClickedAt(DateTime value) => _saveDateTime(_reviewBannerClickedAtKey, value);
+
+  static DateTime? _readDateTime(String key) {
+    final millis = _storage.getInt(key);
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
+
+  static Future<void> _saveDateTime(String key, DateTime value) => _storage.setInt(key, value.millisecondsSinceEpoch);
+  //#endregion
 }

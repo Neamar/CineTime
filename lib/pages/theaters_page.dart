@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:cinetime/models/theater.dart';
 import 'package:cinetime/resources/resources.dart';
 import 'package:cinetime/services/app_service.dart';
+import 'package:cinetime/services/review_service.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:flutter/material.dart';
@@ -16,55 +19,81 @@ class TheatersPage extends StatefulWidget {
 }
 
 class _TheatersPageState extends State<TheatersPage> with BlocProvider<TheatersPage, TheatersPageBloc>, MultiSelectionMode<TheatersPage> {
+  /// Whether to display the "rate the app" banner (when there are theaters).
+  /// Evaluated once when the page is opened rather than at each build (memory caching), then only turned off locally.
+  late bool _showRateBanner = ReviewService.shouldShowBanner;
+
   @override
   initBloc() => TheatersPageBloc();
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Mes cinémas',
-        ),
-        actions: <Widget>[
-          if (!multiSelectionMode)
-            MultiSelectionModeButton(
-              onPressed: enableMultiSelectionMode,
-            ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _goToSearchPage,
-        child: const Icon(Icons.add, size: 32),
-      ),
-      body: DataStreamBuilder<List<Theater>>(
-        stream: bloc.theaters,
-        builder: (context, theaters) {
-          if (theaters.isEmpty)
-            return EmptySearchResultMessage(
-              icon: Icons.add_location_alt_outlined,
-              message: 'Aucun\nCINÉMA\nAjoutez-en un avec le bouton +',
-              backgroundColor: AppResources.colorDarkRed,
-              imageAssetPath: 'assets/welcome.png',
-            );
+  void initState() {
+    super.initState();
+    if (_showRateBanner && bloc.theaters.value.isNotEmpty) unawaited(ReviewService.onBannerShown());
+  }
 
-          return ListView.builder(
-            padding: AppResources.paddingCardList,
-            itemExtent: TheaterCard.height,
-            itemCount: theaters.length,
-            itemBuilder: (context, index) {
-              final theater = theaters[index];
-              return TheaterCard(
-                key: ValueKey(theater.id.id),
-                theater: theater,
-                multiSelectionMode: multiSelectionMode,
-                onLongPress: enableMultiSelectionMode,
-              );
-            },
-          );
-        },
-      ),
+  @override
+  Widget build(BuildContext context) {
+    return DataStreamBuilder<List<Theater>>(
+      stream: bloc.theaters,
+      builder: (context, theaters) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              'Mes cinémas',
+            ),
+            actions: <Widget>[
+              if (!multiSelectionMode)
+                MultiSelectionModeButton(
+                  onPressed: enableMultiSelectionMode,
+                ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: _goToSearchPage,
+            child: const Icon(Icons.add, size: 32),
+          ),
+          // In the bottom bar rather than over the list: the FAB is placed above it, and the list doesn't go under it
+          bottomNavigationBar: _showRateBanner && theaters.isNotEmpty
+            ? _RateAppBanner(
+                onRate: _rateApp,
+                onDismiss: _dismissRateBanner,
+              )
+            : null,
+          body: theaters.isEmpty
+            ? EmptySearchResultMessage(
+                icon: Icons.add_location_alt_outlined,
+                message: 'Aucun\nCINÉMA\nAjoutez-en un avec le bouton +',
+                backgroundColor: AppResources.colorDarkRed,
+                imageAssetPath: 'assets/welcome.png',
+              )
+            : ListView.builder(
+                padding: AppResources.paddingCardList,
+                itemExtent: TheaterCard.height,
+                itemCount: theaters.length,
+                itemBuilder: (context, index) {
+                  final theater = theaters[index];
+                  return TheaterCard(
+                    key: ValueKey(theater.id.id),
+                    theater: theater,
+                    multiSelectionMode: multiSelectionMode,
+                    onLongPress: enableMultiSelectionMode,
+                  );
+                },
+              ),
+        );
+      },
     );
+  }
+
+  void _rateApp() {
+    setState(() => _showRateBanner = false);
+    unawaited(ReviewService.onBannerClicked());
+  }
+
+  void _dismissRateBanner() {
+    setState(() => _showRateBanner = false);
+    unawaited(ReviewService.onBannerDismissed());
   }
 
   Future<void> _goToSearchPage() async {
@@ -75,6 +104,49 @@ class _TheatersPageState extends State<TheatersPage> with BlocProvider<TheatersP
       autoUpdateSelectionMode();
       bloc.refresh();
     }
+  }
+}
+
+/// Asks to rate the app on the store. See [ReviewService] for when it is displayed.
+class _RateAppBanner extends StatelessWidget {
+  const _RateAppBanner({required this.onRate, required this.onDismiss});
+
+  final VoidCallback onRate;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 16, right: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Une minute pour noter CinéTime ?',
+                  style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
+                ),
+              ),
+              AppResources.spacerSmall,
+              TextButton(
+                onPressed: onRate,
+                child: const Text('Noter'),
+              ),
+              AppResources.spacerSmall,
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Fermer',
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
