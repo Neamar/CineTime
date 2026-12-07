@@ -588,7 +588,7 @@ class MoviesPageBloc with Disposable {
     // Analytics
     isSearchVisible.listen((value) {
       if (value) {
-        AnalyticsService.trackEvent('Filter movies');
+        AnalyticsService.countEvent('filter_movies');
       }
     });
   }
@@ -613,7 +613,7 @@ class MoviesPageBloc with Disposable {
     final moviesShowTimes = _data = await AppService.api.getMoviesList(_theaters.toList(growable: false)..sort(), mode: mode);
 
     // Analytics
-    AnalyticsService.trackEvent('Movie list displayed', {
+    AnalyticsService.countEvent('movie_list_displayed', {
       'resultCount': moviesShowTimes.moviesShowTimes.length,
       'theaterCount': _theaters.length,
       'theatersId': _theaters.toIdListString(),
@@ -652,7 +652,7 @@ class MoviesPageBloc with Disposable {
 
     // Analytics
     if (userAsked)
-      AnalyticsService.trackEvent('Theater selected', {
+      AnalyticsService.countEvent('theater_selected', {
         'count': AppService.instance.selectedTheaters.value.length - _theaters.length,
       });
 
@@ -667,7 +667,7 @@ class MoviesPageBloc with Disposable {
   void onSortChanged(MovieSortType value) {
     filterSortData.add(filterSortData.value.copyWith(sortType: value));
     StorageService.saveMovieSorting(value);   // No need to await
-    AnalyticsService.trackEvent('Sort order', {
+    AnalyticsService.countEvent('sort_order', {
       'theatersId': _theaters.toIdListString(),
       'theaterCount': _theaters.length,
       'sortType': value.name,

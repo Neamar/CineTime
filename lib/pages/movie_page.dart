@@ -331,7 +331,7 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                           selected: filter,
                                           onChanged: (value) {
                                             bloc.selectedSpec.add(value);
-                                            AnalyticsService.trackEvent('Movie spec changed', {
+                                            AnalyticsService.countEvent('movie_spec_changed', {
                                               'value': value.toString(),
                                               'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map((s) => s.toString()).join(','),
                                             });
@@ -387,14 +387,14 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
 
   void _openTrailer(ApiId trailerId) {
     navigateTo(context, (_) => TrailerPage(trailerId));
-    AnalyticsService.trackEvent('Trailer displayed', {
+    AnalyticsService.countEvent('trailer_displayed', {
       'movieTitle': widget.movieShowTimes.movie.title,
     });
   }
 
   void _openMovieDataSheetWebPage() {
     launchUrlString(widget.movieShowTimes.movie.movieUrl);
-    AnalyticsService.trackEvent('Movie datasheet webpage displayed', {
+    AnalyticsService.countEvent('movie_datasheet_webpage_displayed', {
       'movieTitle': widget.movieShowTimes.movie.title,
     });
   }
@@ -892,7 +892,7 @@ class _DayShowTimes extends StatelessWidget {
 class MoviePageBloc with Disposable {
   MoviePageBloc(this.movieShowTimes) :
     selectedSpec = DataStream(movieShowTimes.showTimesSpecOptions.first) {
-    AnalyticsService.trackEvent('Movie displayed', {
+    AnalyticsService.countEvent('movie_displayed', {
       'movieTitle': movieShowTimes.movie.title,
       'theaterCount': movieShowTimes.theatersShowTimes.length,
       'theatersId': movieShowTimes.theatersShowTimes.map((tst) => tst.theater).toIdListString(),

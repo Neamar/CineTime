@@ -299,7 +299,7 @@ class FranceApiClient extends ApiClient {
           // In that case, showTimes are still available (and ticketing links works), but movie info is empty.
           // On the official Android app, it is displayed as a "blank" movie session: we can add to calendar and book, but no movie info is displayed.
           // On the web site, session is just not displayed at all.
-          AnalyticsService.trackEvent('Ghost showtimes', {
+          AnalyticsService.countEvent('ghost_showtimes', {
             'theater': theater.name,
             'showTimesCount': showTimes.length,
             'firstShowTime': showTimes.first.dateTime.toIso8601String(),
@@ -473,7 +473,7 @@ class FranceApiClient extends ApiClient {
     responseJson = responseJson['data']?['video'];
     final JsonList? videosJson = responseJson?['files'];
     if (videosJson == null) {
-      AnalyticsService.trackEvent('Empty video', {
+      AnalyticsService.countEvent('empty_video', {
         'videoId': videoId.id,
         'videoTitle': responseJson?['title'],
       });
@@ -675,7 +675,7 @@ class FranceApiClient extends ApiClient {
   /// Get an auth token for GraphQL request.
   Future<String> _getAuthToken() async {
     // Using hardcoded token works for now, but it may be revoked at any time.
-    return 'eUtg7EujStmMxN6gQ6-b1s:APA91bHtJ2l0ECSwjps5kQ3EcnIv9UNWW2wW5fN5HTdzYJrBlNROWLZGDUsa_wgzG4NuMHT-Hpqs1f1EUmCZByAlBV0InrbkOa6urf4IpX2fyYwt_3832po';    // samA3 windIP 9.10.18
+    return 'djSvAqrtRtyAxgXaQeBE4y:APA91bE4tNtN3prIfZaj9LTeYreLnqx8N4Xyeyh6OWgRGVsL6jcg-G9o-0TDstGCYgPd099dclESXajpMFvilE2_e3bx5qalYY1B-QrPEX0Qs5wESPymVjM';    // S4m v9.7.8
   }
 
   /// Send a graphQL request

@@ -111,7 +111,7 @@ class AppService {
 
   void addToFavorites(Theater theater) {
     favoriteTheaters.add(UnmodifiableSetView({...favoriteTheaters.value, theater}));
-    AnalyticsService.trackEvent('Theater favorited', {
+    AnalyticsService.countEvent('theater_favorited', {
       'theaterId': theater.id.id,
       'favoriteCount': favoriteTheaters.value.length,
     });   // Do not await

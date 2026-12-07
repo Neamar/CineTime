@@ -76,7 +76,7 @@ class ReviewService {
       if (!await _review.isAvailable()) return;
       await _review.requestReview();    // May display nothing, because of Google's quota
       await StorageService.saveReviewLastRequestAt(DateTime.now());
-      await AnalyticsService.trackEvent('Review requested', {'actionCount': actionCount});
+      AnalyticsService.countEvent('review_requested', {'actionCount': actionCount});
     } catch (e, s) {
       reportError(e, s);
     }
@@ -120,7 +120,7 @@ class ReviewService {
 
   static Future<void> onBannerShown() async {
     try {
-      await AnalyticsService.trackEvent('Review banner shown');
+      AnalyticsService.countEvent('review_banner_shown');
     } catch (e, s) {
       reportError(e, s);
     }
@@ -132,7 +132,7 @@ class ReviewService {
       final now = DateTime.now();
       await StorageService.saveReviewBannerClickedAt(now);
       await StorageService.saveReviewLastRequestAt(now);
-      await AnalyticsService.trackEvent('Review banner clicked');
+      AnalyticsService.countEvent('review_banner_clicked');
       await _review.openStoreListing();
     } catch (e, s) {
       reportError(e, s);
@@ -142,7 +142,7 @@ class ReviewService {
   static Future<void> onBannerDismissed() async {
     try {
       await StorageService.saveReviewBannerDismissedAt(DateTime.now());
-      await AnalyticsService.trackEvent('Review banner dismissed');
+      AnalyticsService.countEvent('review_banner_dismissed');
     } catch (e, s) {
       reportError(e, s);
     }

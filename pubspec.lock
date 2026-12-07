@@ -9,14 +9,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.1"
-  amplitude_flutter:
-    dependency: "direct main"
-    description:
-      name: amplitude_flutter
-      sha256: "7c929dbc2e3036f35de606903c6a01b633ba3a9a769a77f424444d9150129754"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.7.3"
   args:
     dependency: transitive
     description:

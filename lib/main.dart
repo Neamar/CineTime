@@ -1,6 +1,5 @@
 import 'package:cached_network_image_ce/cached_network_image.dart' show CachedNetworkImageProvider, DefaultCacheManager;
 import 'package:cinetime/pages/_pages.dart';
-import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/error_widget.dart';
@@ -61,9 +60,6 @@ Future<void> main() async {
     maxNrOfCacheObjects: 1000,
     stalePeriod: const Duration(days: 30),
   );
-
-  // Init analytics
-  await AnalyticsService.init();
 
   // Start app
   runApp(const App());

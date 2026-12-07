@@ -157,11 +157,11 @@ class _TheaterSearchPageBloc with Disposable {
 
     // Analytics
     if (searchParams.isGeo)
-      AnalyticsService.trackEvent('Theater geolocation search', {
+      AnalyticsService.countEvent('theater_geolocation_search', {
         'resultCount': theaters.length,
       });
     else
-      AnalyticsService.trackEvent('Theater search', {
+      AnalyticsService.countEvent('theater_search', {
         'query': searchParams.query!,
         'resultCount': theaters.length,
       });

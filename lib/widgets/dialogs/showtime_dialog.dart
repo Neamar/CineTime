@@ -204,12 +204,12 @@ $dateDisplay''',
 
     // Any status counts, even dismissed: the system share sheet reports "dismissed" when the user taps one of its own actions (like "Copy"),
     // and there is no way to tell it apart from a real cancel. The cost of counting a cancel is low (see ReviewService thresholds).
-    _onPositiveAction('Showtime shared', {'status': result.status.name});
+    _onPositiveAction('showtime_shared', {'status': result.status.name});
   }
 
   Future<void> _openBookingUrl() async {
     final launched = await launchUrlString(widget.showtime.ticketingUrl!, mode: LaunchMode.externalApplication);
-    if (launched) _onPositiveAction('Ticketing opened');
+    if (launched) _onPositiveAction('ticketing_opened');
   }
 
   Future<void> _addToCalendar() async {
@@ -220,12 +220,12 @@ $dateDisplay''',
       startDate: widget.showtime.dateTime,
       endDate: endDate ?? widget.showtime.dateTime.add(const Duration(hours: 2)),
     ));
-    if (added) _onPositiveAction('Showtime added to calendar');
+    if (added) _onPositiveAction('showtime_added_to_calendar');
   }
 
   void _onPositiveAction(String analyticsEvent, [Map<String, dynamic>? properties]) {
     widget.onPositiveAction();
-    AnalyticsService.trackEvent(analyticsEvent, {
+    AnalyticsService.countEvent(analyticsEvent, {
       'theaterId': widget.theater.id.id,
       if (widget.movie != null) 'movieId': widget.movie!.id.id,
       ...?properties,

@@ -1,31 +1,27 @@
-import 'package:amplitude_flutter/amplitude.dart';
-import 'package:amplitude_flutter/configuration.dart';
-import 'package:amplitude_flutter/autocapture/autocapture.dart';
-import 'package:amplitude_flutter/events/base_event.dart';
 import 'package:cinetime/main.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
+/// Usage analytics, sent as Sentry counter metrics.
 class AnalyticsService {
-  static const _amplitudeKey = 'af30e5f865dd7eb9442d6a491cbac02f';
-  static const _amplitudeDevKey = '845fcba9d80e7ead8619bba849d7243e';
+  /// Count one occurrence of [eventName] (snake_case), with [properties] as attributes.
+  /// Nothing is sent when Sentry is disabled (debug mode).
+  static void countEvent(String eventName, [Map<String, dynamic>? properties]) {
+    debugPrint('[AnalyticsService] countEvent: $eventName, properties: $properties');
+    if (!App.enableBugReport) return;
 
-  static final Amplitude _instance = Amplitude(Configuration(
-    apiKey: kReleaseMode ? _amplitudeKey : _amplitudeDevKey,
-    enableCoppaControl: true,
-    autocapture: const AutocaptureOptions(
-      sessions: true,
-    ),
-  ));
-
-  static Future<void> init() async {
-    // amplitude_flutter plugin requires Android API 21+.
-    // See https://github.com/amplitude/Amplitude-Flutter/issues/24
-    if (App.androidSdkVersion < 21) return;
-
-    // Initialize Amplitude
-    await _instance.isBuilt;
+    final attributes = <String, SentryAttribute>{};
+    properties?.forEach((key, value) {
+      if (value != null) attributes[key] = _toAttribute(value);
+    });
+    Sentry.metrics.count(eventName, 1, attributes: attributes);
   }
 
-  static Future<void> trackEvent(String eventName, [Map<String, dynamic>? properties]) =>
-      _instance.track(BaseEvent(eventName, eventProperties: properties));
+  static SentryAttribute _toAttribute(Object value) => switch (value) {
+    String() => SentryAttribute.string(value),
+    int() => SentryAttribute.int(value),
+    double() => SentryAttribute.double(value),
+    bool() => SentryAttribute.bool(value),
+    _ => SentryAttribute.string(value.toString()),
+  };
 }
