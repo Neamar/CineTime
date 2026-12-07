@@ -20,7 +20,7 @@ class TheatersPage extends StatefulWidget {
 
 class _TheatersPageState extends State<TheatersPage> with BlocProvider<TheatersPage, TheatersPageBloc>, MultiSelectionMode<TheatersPage> {
   /// Whether to display the "rate the app" banner (when there are theaters).
-  /// Evaluated once when the page is opened, then only turned off locally, so the banner doesn't appear or disappear on its own.
+  /// Evaluated once when the page is opened rather than at each build (memory caching), then only turned off locally.
   late bool _showRateBanner = ReviewService.shouldShowBanner;
 
   @override
@@ -131,10 +131,12 @@ class _RateAppBanner extends StatelessWidget {
                   style: context.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
                 ),
               ),
+              AppResources.spacerSmall,
               TextButton(
                 onPressed: onRate,
                 child: const Text('Noter'),
               ),
+              AppResources.spacerSmall,
               IconButton(
                 icon: const Icon(Icons.close),
                 tooltip: 'Fermer',

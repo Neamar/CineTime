@@ -202,10 +202,9 @@ ${widget.theater.name}
 $dateDisplay''',
     ));
 
-    // When the result is unavailable, there is no way to know if the user shared, so assume they did
-    if (result.status == ShareResultStatus.success || result.status == ShareResultStatus.unavailable) {
-      _onPositiveAction('Showtime shared');
-    }
+    // Any status counts, even dismissed: the system share sheet reports "dismissed" when the user taps one of its own actions (like "Copy"),
+    // and there is no way to tell it apart from a real cancel. The cost of counting a cancel is low (see ReviewService thresholds).
+    _onPositiveAction('Showtime shared', {'status': result.status.name});
   }
 
   Future<void> _openBookingUrl() async {
@@ -224,11 +223,12 @@ $dateDisplay''',
     if (added) _onPositiveAction('Showtime added to calendar');
   }
 
-  void _onPositiveAction(String analyticsEvent) {
+  void _onPositiveAction(String analyticsEvent, [Map<String, dynamic>? properties]) {
     widget.onPositiveAction();
     AnalyticsService.trackEvent(analyticsEvent, {
       'theaterId': widget.theater.id.id,
       if (widget.movie != null) 'movieId': widget.movie!.id.id,
+      ...?properties,
     });   // Do not await
   }
 }
