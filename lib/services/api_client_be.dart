@@ -24,6 +24,7 @@ class BelgiumApiClient extends ApiClient {
       if (CacheInterceptor.enabled) const CacheInterceptor(),
       const _IncompletePageInterceptor(),
       ApiClient.loggingInterceptor,
+      ApiClient.connectivityInterceptor,
     ],
   );
 

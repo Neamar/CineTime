@@ -125,9 +125,14 @@ Future<void> showError(BuildContext context, Object error) async {
       return 'Permission requise';
     }
 
-    // Bad connectivity
-    else if (error is ConnectivityException) {
+    // Device offline
+    else if (error is NoInternetException) {
       return 'Vérifiez votre connexion internet';
+    }
+
+    // Server unreachable or too slow
+    else if (error is NetworkException) {
+      return 'Service momentanément indisponible';
     }
 
     // Displayable exception
@@ -170,7 +175,7 @@ bool shouldReportException(Object? exception) =>
     exception is! SocketException &&
     exception is! TimeoutException &&
     exception is! http.ClientException &&
-    exception is! ConnectivityException;
+    exception is! NetworkException;
 
 /// Get current user location, with low precision.
 Future<geo.Position> getCurrentLocation() async {

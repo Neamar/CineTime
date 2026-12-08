@@ -63,6 +63,7 @@ class FranceApiClient extends ApiClient {
       if (CacheInterceptor.enabled) const CacheInterceptor(),
       const _GraphQLErrorInterceptor(),
       ApiClient.loggingInterceptor,
+      ApiClient.connectivityInterceptor,
     ],
   );
 
@@ -72,7 +73,7 @@ class FranceApiClient extends ApiClient {
   final _ticketingClient = SleekHttpClient(
     timeOutDuration: _timeOutDuration,
     errorBuilder: HttpResponseException.new,
-    interceptors: [ApiClient.loggingInterceptor],
+    interceptors: [ApiClient.loggingInterceptor, ApiClient.connectivityInterceptor],
   );
 
   @override
