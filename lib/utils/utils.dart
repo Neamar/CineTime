@@ -110,45 +110,23 @@ Future<bool> askConfirmation({
   return confirmed ?? false;
 }
 
+/// Return a displayable String for [error].
+String getErrorMessage(Object error) => switch (error) {
+  OperationCanceledException() => 'Opération annulée',
+  PermissionDeniedException() => 'Permission requise',
+  NoInternetException() => 'Vérifiez votre connexion internet',
+  NetworkException() => 'Service momentanément indisponible',
+  DisplayableException() => error.message,
+  _ => 'Une erreur est survenue',
+};
+
 /// Display an error to the user
 Future<void> showError(BuildContext context, Object error) async {
-  final message = () {
-    // Cancellation
-    if (error is OperationCanceledException) {
-      if (!error.silent) {
-        return 'Opération annulée';
-      }
-    }
+  // Cancellation
+  if (error is OperationCanceledException && error.silent) return;
 
-    // Permission
-    else if (error is PermissionDeniedException) {
-      return 'Permission requise';
-    }
-
-    // Device offline
-    else if (error is NoInternetException) {
-      return 'Vérifiez votre connexion internet';
-    }
-
-    // Server unreachable or too slow
-    else if (error is NetworkException) {
-      return 'Service momentanément indisponible';
-    }
-
-    // Displayable exception
-    else if (error is DisplayableException) {
-      return error.message;
-    }
-
-    // Other
-    else {
-      return 'Une erreur est survenue';
-    }
-  } ();
-
-  if (message != null) {
-    showMessage(context, message, isError: true);
-  }
+  // Display error
+  showMessage(context, getErrorMessage(error), isError: true);
 }
 
 /// Report error to Sentry
