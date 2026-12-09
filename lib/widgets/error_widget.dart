@@ -37,8 +37,14 @@ class CtErrorWidget extends StatelessWidget {
             AppResources.spacerTiny,
             const Text('Impossible de récupérer les données'),
 
-            // Retry & update app
+            // Reason, retry & update app
             if (!isDense)...[
+              AppResources.spacerTiny,
+              Text(
+                getErrorMessage(error),
+                textAlign: TextAlign.center,
+                style: DefaultTextStyle.of(context).style.copyWith(fontSize: 12, color: DefaultTextStyle.of(context).style.color?.withValues(alpha: 0.7)),
+              ),
               TextButton(
                 onPressed: onRetry,
                 child: const Text('Re-essayer'),

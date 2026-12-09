@@ -675,9 +675,10 @@ packages:
   sleek_http_client:
     dependency: "direct main"
     description:
-      path: "../sleek_http_client"
-      relative: true
-    source: path
+      name: sleek_http_client
+      sha256: "7fc758a14132a385ec56d707d536dce3f1f5bbb9e1db7b4f0c0869a4edf664a4"
+      url: "https://pub.dev"
+    source: hosted
     version: "2.0.0"
   source_span:
     dependency: transitive

@@ -27,8 +27,7 @@ dependencies:
 
   # Web
   http: ^1.6.0
-  sleek_http_client:
-    path: ../sleek_http_client
+  sleek_http_client: ^2.0.0
   cached_network_image_ce: ^4.13.1
 
   # Device
