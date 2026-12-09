@@ -8,7 +8,6 @@ import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/dialogs/showtime_dialog.dart';
-import 'package:fading_edge_scrollview/fading_edge_scrollview.dart';
 import 'package:fetcher/fetcher_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -683,6 +682,7 @@ class _TagFilterSelector extends StatelessWidget {
 
         // Audio + subtitles
         _buildToggleRow(
+          context,
           values: optionsByAudioSubtitles.keys.toList(growable: false),
           selected: selectedAudioSubtitles,
           labelOf: AppService.api.showTimeAudioSubtitlesToDisplayString,
@@ -697,6 +697,7 @@ class _TagFilterSelector extends StatelessWidget {
         if (technologyOptions.any((spec) => spec.technology != null)) ...[
           AppResources.spacerTiny,
           _buildToggleRow(
+            context,
             values: technologyOptions,
             selected: selected,
             labelOf: (spec) => spec.technology ?? _defaultTechnologyLabel,
@@ -708,13 +709,12 @@ class _TagFilterSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildToggleRow<T>({required List<T> values, required T selected, required String Function(T) labelOf, required ValueChanged<T> onSelected}) {
-    return FadingEdgeScrollView.fromSingleChildScrollView(
-      // gradientFractionOnStart: 0.5,    // TODO Doesn't work for now https://github.com/mponkin/fading_edge_scrollview/issues/2
-      gradientFractionOnEnd: 0.5,
+  Widget _buildToggleRow<T>(BuildContext context, {required List<T> values, required T selected, required String Function(T) labelOf, required ValueChanged<T> onSelected}) {
+    return HorizontalScrollFade(
+      backgroundColor: context.colorScheme.surfaceContainerLow,
+      fadeWidth: 30,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        controller: ScrollController(),  // FadingEdgeScrollView needs a controller set
         child: ToggleButtons(
           isSelected: values.map((value) => value == selected).toList(growable: false),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -788,8 +788,9 @@ class TheaterShowTimesWidget extends StatelessWidget {
             final textWidth = textPainter.size.width;
 
             // Build widget
-            return FadingEdgeScrollView.fromSingleChildScrollView(
-              gradientFractionOnEnd: 0.2,
+            return HorizontalScrollFade(
+              backgroundColor: context.colorScheme.surfaceContainerLow,
+              fadeWidth: 50,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 controller: scrollController,
