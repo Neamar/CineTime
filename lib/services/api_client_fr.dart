@@ -402,7 +402,7 @@ class FranceApiClient extends ApiClient {
   Future<MovieInfo> getMovieInfo(ApiId movieId) async {
     // Send request
     final responseJson = await _sendGraphQL<JsonObject>(
-      query: r'query MovieMoreInfoQuery($id: String, $country: CountryCode) { movie(id: $id) { __typename id internalId title originalTitle genres type poster { __typename id internalId url } synopsis(long: true) mainRelease { __typename type } movieOperation: operation { __typename target { __typename main { __typename code } data } } countries { __typename id name localizedName } releases(type: [RELEASED], country: $country) { __typename releaseDate { __typename date } companies(activity: [DISTRIBUTION_COMPANIES]) { __typename company { __typename id name } } certificate { __typename label } } dvdReleases: releases(type: [DVD_RELEASE], country: $country) { __typename releaseDate { __typename date } } blueRayReleases: releases(type: [BLU_RAY_RELEASE], country: $country) { __typename releaseDate { __typename date } } VODReleases: releases(type: [VOD_RELEASE], country: $country) { __typename releaseDate { __typename date } } releaseFlags { __typename ...ReleaseUpcomingFragment } data { __typename productionYear budget } format { __typename color audio } languages boxOfficeFR: boxOffice(type: ENTRY, country: FRANCE, period: WEEK) { __typename range { __typename startsAt endsAt } value cumulative } boxOfficeUS: boxOffice(type: PROFIT, country: USA, period: WEEK) { __typename range { __typename startsAt endsAt } value cumulative } relatedTags { __typename internalId name } } } fragment ReleaseUpcomingFragment on ReleaseFlags { __typename release { __typename svod { __typename original exclusive amazonPrime appletv canalplay disney filmotv globoplay mycanal netflix ocs salto sfrPlay adn } } upcoming { __typename svod { __typename original exclusive amazonPrime appletv canalplay disney filmotv globoplay mycanal netflix ocs salto sfrPlay adn } } }',
+      query: r'query MovieMoreInfoQuery($id: String, $country: CountryCode) { movie(id: $id) { id internalId title originalTitle genres type poster { id internalId url } synopsis(long: true) mainRelease { type } movieOperation: operation { target { main { code } data } } countries { id name localizedName } releases(type: [RELEASED], country: $country) { releaseDate { date } companies(activity: [DISTRIBUTION_COMPANIES]) { company { id name } } certificate { code } } dvdReleases: releases(type: [DVD_RELEASE], country: $country) { releaseDate { date } } blueRayReleases: releases(type: [BLU_RAY_RELEASE], country: $country) { releaseDate { date } } VODReleases: releases(type: [VOD_RELEASE], country: $country) { releaseDate { date } } releaseFlags { ...ReleaseUpcomingFragment } data { productionYear budget } format { color audio } languages boxOfficeFR: boxOffice(type: ENTRY, country: FRANCE, period: WEEK) { range { startsAt endsAt } value cumulative } boxOfficeUS: boxOffice(type: PROFIT, country: USA, period: WEEK) { range { startsAt endsAt } value cumulative } relatedTags { internalId name } } } fragment ReleaseUpcomingFragment on ReleaseFlags { release { svod { original exclusive amazonPrime appletv canalplay disney filmotv globoplay mycanal netflix ocs salto sfrPlay adn } } upcoming { svod { original exclusive amazonPrime appletv canalplay disney filmotv globoplay mycanal netflix ocs salto sfrPlay adn } } }',
       variables: {
         'id': movieId.encodedId,
         'country': 'FRANCE'
@@ -420,43 +420,35 @@ class FranceApiClient extends ApiClient {
 
     // Certificate
     // Releases are sorted from newest to oldest, and a re-release often has no certificate: take the first one available
+    // (a release with a warning also has an `advice` text, but it is too long for the tooltip: not fetched)
     final JsonList releasesJson = movieJson?['releases'] ?? [];
-    final certificateLabel = releasesJson
-        .map((release) => release['certificate']?['label'] as String?)
-        .firstWhereOrNull((label) => label?.isNotEmpty == true);
+    final certificateCode = releasesJson
+        .map((release) => release['certificate']?['code'] as String?)
+        .firstWhereOrNull((code) => code?.isNotEmpty == true);
 
     // Return data
     return MovieInfo(
       synopsis: synopsis,
-      certificate: _parseCertificate(certificateLabel),
+      certificate: _parseCertificate(certificateCode),
     );
   }
 
-  static final _certificateAgeRegExp = RegExp(r'^Interdit\s*-\s*(\d+)\s*ans$');
-  static const _certificateWarningSuffix = 'avec avertissement';
+  static final _certificateCodeRegExp = RegExp(r'^(U|-(\d+))(A?)$');
 
-  /// Parse a certificate label, formatted as `<base>[ avec avertissement]`.
-  /// Examples: "Tout public", "Interdit - 12 ans avec avertissement"
-  Certificate? _parseCertificate(String? label) {
-    if (label == null) return null;
+  /// Parse a certificate code, formatted as `U` or `-<age>`, with an `A` suffix when there is a warning.
+  /// Examples: "U", "UA", "-12", "-12A"
+  Certificate? _parseCertificate(String? code) {
+    if (code == null) return null;
 
-    var base = label.trim();
-    final hasWarning = base.endsWith(_certificateWarningSuffix);
-    if (hasWarning) base = base.substring(0, base.length - _certificateWarningSuffix.length).trim();
-
-    AgeRating? rating;
-    if (base.startsWith('Tout public')) {
-      rating = AgeRating.all;
-    } else {
-      final age = _certificateAgeRegExp.firstMatch(base)?.group(1);
-      if (age != null) rating = AgeRating.fromAge(int.parse(age));
-    }
+    final match = _certificateCodeRegExp.firstMatch(code.trim());
+    final age = match?.group(2);
+    final rating = match == null ? null : (age == null ? AgeRating.all : AgeRating.fromAge(int.parse(age)));
 
     if (rating == null) {
-      reportError(UnimplementedError('Unknown certificate "$label"'), StackTrace.current);
+      reportError(UnimplementedError('Unknown certificate "$code"'), StackTrace.current);
       return null;
     }
-    return Certificate(rating: rating, hasWarning: hasWarning);
+    return Certificate(rating: rating, hasWarning: match!.group(3) == 'A');
   }
 
   @override
@@ -650,10 +642,8 @@ class FranceApiClient extends ApiClient {
   @override
   List<String> certificateToDisplayLines(Certificate certificate) {
     final age = certificate.rating.age;
-    return [
-      age == null ? 'Tout public' : 'Interdit aux moins de $age ans',
-      if (certificate.hasWarning) 'Avec avertissement',
-    ];
+    final label = age == null ? 'Tout public' : 'Interdit aux moins de $age ans';
+    return [certificate.hasWarning ? '$label, avec avertissement' : label];
   }
   //#endregion
 

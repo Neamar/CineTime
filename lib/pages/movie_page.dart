@@ -429,7 +429,7 @@ class _AgeBadge extends StatelessWidget {
         final age = rating.age;
         final color = switch (rating) {
           AgeRating.all || AgeRating.kids => _colorGreenDark,
-          AgeRating.age6 || AgeRating.age9 => _colorGreenLight,
+          AgeRating.age6 || AgeRating.age9 || AgeRating.age10 => _colorGreenLight,
           AgeRating.age12 || AgeRating.age14 => _colorAmber,
           AgeRating.age16 => _colorRed,
           AgeRating.age18 => _colorBlack,

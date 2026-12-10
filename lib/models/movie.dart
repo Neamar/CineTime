@@ -161,6 +161,7 @@ enum AgeRating {
   kids(null),
   age6(6),
   age9(9),
+  age10(10),
   age12(12),
   age14(14),
   age16(16),
