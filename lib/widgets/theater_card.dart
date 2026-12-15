@@ -40,29 +40,32 @@ class TheaterCard extends StatelessWidget {
               children: <Widget>[
 
                 // Leading
-                SizedBox(
-                  width: 68,
-                  child: Center(
-                    child: multiSelectionMode
-                      ? IgnorePointer(
-                          child: DataStreamBuilder(
-                            stream: AppService.instance.selectedTheaters,
-                            builder: (context, selectedTheaters) {
-                              return Checkbox(
-                                value: selectedTheaters.contains(theater),
-                                onChanged: (_) {},
-                              );
-                            },
-                          ),
-                        )
-                      : TheaterLogo(path: theater.poster),
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),   // Same as the info padding
+                  child: SizedBox(
+                    width: TheaterLogo.size,
+                    child: Center(
+                      child: multiSelectionMode
+                        ? IgnorePointer(
+                            child: DataStreamBuilder(
+                              stream: AppService.instance.selectedTheaters,
+                              builder: (context, selectedTheaters) {
+                                return Checkbox(
+                                  value: selectedTheaters.contains(theater),
+                                  onChanged: (_) {},
+                                );
+                              },
+                            ),
+                          )
+                        : TheaterLogo(path: theater.poster),
+                    ),
                   ),
                 ),
 
                 // Info
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.all(6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:cinetime/resources/_resources.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,6 @@ class TheaterLogo extends StatefulWidget {
   const TheaterLogo({super.key, required this.path});
 
   static const size = 52.0;
-  static const _radius = 10.0;
   static const _padding = 3.0;
 
   /// Logo path (see [Theater.poster]).
@@ -77,7 +77,7 @@ class _TheaterLogoState extends State<TheaterLogo> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(TheaterLogo._radius),
+        borderRadius: AppResources.borderRadiusTiny,
       ),
       child: Image(
         image: provider,
