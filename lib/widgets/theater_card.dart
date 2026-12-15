@@ -8,7 +8,8 @@ import 'package:fetcher/fetcher_bloc.dart';
 import 'package:flutter/material.dart';
 
 class TheaterCard extends StatelessWidget {
-  static const height = 72.0;     // Name + 2 lines address, next to the logo
+  /// Base height (see [BuildContext.scaleWithText] to adapt it to the OS text scale): name + 2 lines address, next to the logo.
+  static const height = 72.0;
 
   const TheaterCard({super.key, required this.theater, this.multiSelectionMode = false, this.onLongPress});
 

@@ -69,7 +69,7 @@ class _TheatersPageState extends State<TheatersPage> with BlocProvider<TheatersP
               )
             : ListView.builder(
                 padding: AppResources.paddingCardList,
-                itemExtent: TheaterCard.height,
+                itemExtent: context.scaleWithText(TheaterCard.height),
                 itemCount: theaters.length,
                 itemBuilder: (context, index) {
                   final theater = theaters[index];

@@ -107,7 +107,7 @@ class _TheaterSearchPageState extends State<TheaterSearchPage> with BlocProvider
               resizeToAvoidBottomInset: true,
               body: ListView.builder(
                 padding: AppResources.paddingCardList,
-                itemExtent: TheaterCard.height,
+                itemExtent: context.scaleWithText(TheaterCard.height),
                 itemCount: searchResult.theaters!.length,
                 itemBuilder: (context, index) {
                   final theater = searchResult.theaters![index];
