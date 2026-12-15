@@ -3,11 +3,12 @@ import 'package:cinetime/pages/movies_page.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/widgets/corner_border.dart';
+import 'package:cinetime/widgets/theater_logo.dart';
 import 'package:fetcher/fetcher_bloc.dart';
 import 'package:flutter/material.dart';
 
 class TheaterCard extends StatelessWidget {
-  static const height = 85.0;     // Allow 3 lines addresses to fit
+  static const height = 72.0;     // Name + 2 lines address, next to the logo
 
   const TheaterCard({super.key, required this.theater, this.multiSelectionMode = false, this.onLongPress});
 
@@ -39,23 +40,22 @@ class TheaterCard extends StatelessWidget {
 
                 // Leading
                 SizedBox(
-                  width: 60,
-                  child: multiSelectionMode
-                    ? IgnorePointer(
-                        child: DataStreamBuilder(
-                          stream: AppService.instance.selectedTheaters,
-                          builder: (context, selectedTheaters) {
-                            return Checkbox(
-                              value: selectedTheaters.contains(theater),
-                              onChanged: (_) {},
-                            );
-                          },
-                        ),
-                      )
-                    : Icon(
-                        Icons.theaters_outlined,
-                        color: context.colorScheme.primary,
-                      ),
+                  width: 68,
+                  child: Center(
+                    child: multiSelectionMode
+                      ? IgnorePointer(
+                          child: DataStreamBuilder(
+                            stream: AppService.instance.selectedTheaters,
+                            builder: (context, selectedTheaters) {
+                              return Checkbox(
+                                value: selectedTheaters.contains(theater),
+                                onChanged: (_) {},
+                              );
+                            },
+                          ),
+                        )
+                      : TheaterLogo(path: theater.poster),
+                  ),
                 ),
 
                 // Info
@@ -89,10 +89,15 @@ class TheaterCard extends StatelessWidget {
                           ],
                         ),
                         const Spacer(),
-                        Text(
-                          theater.fullAddress,
-                          style: context.textTheme.bodySmall,
-                        ),
+
+                        // Address: street, then zip code and city
+                        for (final line in theater.fullAddress.split('\n').where((line) => line.isNotEmpty))
+                          Text(
+                            line,
+                            style: context.textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                       ],
                     ),
                   ),
