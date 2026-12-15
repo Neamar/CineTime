@@ -118,6 +118,11 @@ class StorageService {
       await _storage.remove(key);
     }
   }
+
+  /// TEMP Whether the logos of theaters saved before logos existed have been fetched (see AppService.migrateTheaterLogos).
+  static const _theaterLogosMigratedKey = 'theaterLogosMigrated';
+  static bool readTheaterLogosMigrated() => _storage.getBool(_theaterLogosMigratedKey) ?? false;
+  static Future<void> saveTheaterLogosMigrated() => _storage.setBool(_theaterLogosMigratedKey, true);
   //#endregion
 
   //#region Hidden movies

@@ -105,9 +105,16 @@ class FranceApiClient extends ApiClient {
       );
     }).toList(growable: false);
 
-    // The autocomplete only gives facade photos (not logos), so logos are fetched separately
-    final logos = await _getTheaterLogos(theaters);
-    return theaters.map((theater) => theater.withPoster(logos[theater.id.encodedId])).toList(growable: false);
+    // The autocomplete only gives facade photos (not logos), so logos are fetched separately.
+    // If it fails, theaters are just displayed without logo.
+    Map<ApiId, String?> logos;
+    try {
+      logos = await _getTheaterLogos(theaters);
+    } catch (e, s) {
+      reportError(e, s);
+      logos = const {};
+    }
+    return theaters.map((theater) => theater.withPoster(logos[theater.id])).toList(growable: false);
   }
 
   /// Get theaters around geo-position
@@ -146,25 +153,23 @@ class FranceApiClient extends ApiClient {
     }).toList(growable: false);
   }
 
-  /// Get the logo path of [theaters], by encoded theater id (null if a theater has no logo).
-  /// One request for all theaters. If it fails, it returns an empty map: theaters are just displayed without logo.
-  Future<Map<String, String?>> _getTheaterLogos(List<Theater> theaters) async {
+  @override
+  Future<Map<ApiId, String?>> getTheaterLogos(List<Theater> theaters) => _getTheaterLogos(theaters);
+
+  /// Get the logo path of [theaters], by theater id (null if a theater has no logo).
+  /// One request for all theaters.
+  Future<Map<ApiId, String?>> _getTheaterLogos(List<Theater> theaters) async {
     if (theaters.isEmpty) return const {};
 
-    try {
-      final fields = [for (final (index, theater) in theaters.indexed) 't$index: theater(id: "${theater.id.encodedId}") { poster { url } }'];
-      final responseJson = await _sendGraphQL<JsonObject>(query: '{ ${fields.join(' ')} }', variables: const {});
+    final fields = [for (final (index, theater) in theaters.indexed) 't$index: theater(id: "${theater.id.encodedId}") { poster { url } }'];
+    final responseJson = await _sendGraphQL<JsonObject>(query: '{ ${fields.join(' ')} }', variables: const {});
 
-      // An unknown theater is null, without failing the others
-      final JsonObject data = responseJson['data']!;
-      return {
-        for (final (index, theater) in theaters.indexed)
-          theater.id.encodedId: _getPathFromUrl(data['t$index']?['poster']?['url']),
-      };
-    } catch (e, s) {
-      reportError(e, s);
-      return const {};
-    }
+    // An unknown theater is null, without failing the others
+    final JsonObject data = responseJson['data']!;
+    return {
+      for (final (index, theater) in theaters.indexed)
+        theater.id: _getPathFromUrl(data['t$index']?['poster']?['url']),
+    };
   }
 
   @override

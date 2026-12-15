@@ -89,6 +89,27 @@ class BelgiumApiClient extends ApiClient {
   @override
   Future<List<Theater>> searchTheatersGeo(double latitude, double longitude) => throw UnsupportedError('Geo-search is not supported for Belgium');
 
+  /// Pause between two theater pages, which are heavy (~600 KB): don't flood the site.
+  static const _theaterLogosRequestDelay = Duration(seconds: 1);
+
+  @override
+  Future<Map<ApiId, String?>> getTheaterLogos(List<Theater> theaters) async {
+    // Only the theater page has the logo (the search result has another, bigger one), so one page per theater, one after the other
+    final logos = <ApiId, String?>{};
+    for (final (index, theater) in theaters.indexed) {
+      if (index > 0) await Future.delayed(_theaterLogosRequestDelay);
+
+      // Same request as [getMoviesList], to benefit from its cache (the theater has no logo if the page has no logo block)
+      final encodedName = Uri.encodeComponent(theater.name);
+      final htmlContent = await _client.send<String>(HttpMethod.get, '/cinema/${theater.id.id}/$encodedName',
+        extra: CacheOptions(policy: showtimesCachePolicy(FetchMode.normal)).toExtra(),
+      );
+
+      logos[theater.id] = html_parser.parse(htmlContent).querySelector('.theatreLogo img')?.attributes['src'];
+    }
+    return logos;
+  }
+
   @override
   Future<MoviesShowTimes> getMoviesList(List<Theater> theaters, {FetchMode mode = FetchMode.normal}) async {
     final from = AppService.now.toDate;
