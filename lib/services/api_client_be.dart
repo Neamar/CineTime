@@ -44,6 +44,9 @@ class BelgiumApiClient extends ApiClient {
   @override
   bool get supportsGeoSearch => false;
 
+  /// End of the url of the site's own theater logo placeholder.
+  static const _defaultTheaterLogoSuffix = '/img/theater/logo/small.png';
+
   //#region Requests
   @override
   Future<List<Theater>> searchTheaters(String query) async {
@@ -65,12 +68,18 @@ class BelgiumApiClient extends ApiClient {
 
       final (street, zipCode, city) = _parseAddress(block.querySelector('p.adress'));
 
+      final logoSrc = block.querySelector('div.poster img')?.attributes['src'];
+      final logoUrl = logoSrc == null || logoSrc.endsWith(_defaultTheaterLogoSuffix)    // Site's own placeholder, let the app display its own
+          ? null
+          : logoSrc;
+
       theaters.add(Theater(
         id: BelgiumApiId(theaterId),
         name: name,
         street: street,
         zipCode: zipCode,
         city: city,
+        poster: logoUrl,
       ));
     }
 
