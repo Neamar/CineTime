@@ -10,6 +10,7 @@ import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:cinetime/widgets/dialogs/showtime_dialog.dart';
+import 'package:cinetime/widgets/error_widget.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,9 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                 controller: bloc.fetchController,
                 fetchAtInit: false,
                 task: bloc.fetch,
+                config: FetcherConfig(
+                  fetchErrorBuilder: (context, errorData) => CtErrorWidget.fromFetch(errorData, extra: _buildErrorExtra()),
+                ),
                 builder: (context, moviesShowtimesData) {
                   return DataStreamBuilder<_FilterSortData>(
                     stream: bloc.filterSortData,
@@ -233,6 +237,32 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
           ),
         );
       },
+    );
+  }
+
+  /// Explains that the failure concerns the selected theaters, and offers a way out when none can be loaded.
+  Widget _buildErrorExtra() {
+    final theatersCount = bloc._theaters.length;
+    final lightGrey = AppResources.colorLightGrey;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Impossible de charger les séances de ${theatersCount == 1 ? 'votre cinéma' : 'vos $theatersCount cinémas'}.\nVous pouvez aussi modifier vos cinémas actifs.',
+          textAlign: TextAlign.center,
+          style: context.textTheme.bodyMedium?.copyWith(color: lightGrey),
+        ),
+        AppResources.spacerSmall,
+        OutlinedButton.icon(
+          onPressed: _goToTheatersPage,
+          icon: const Icon(Icons.edit),
+          label: const Text('Modifier mes cinémas'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: lightGrey,
+            side: BorderSide(color: lightGrey.withValues(alpha: 0.5)),
+          ),
+        ),
+      ],
     );
   }
 
