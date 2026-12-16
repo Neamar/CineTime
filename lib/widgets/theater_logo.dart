@@ -55,15 +55,8 @@ class _TheaterLogoState extends State<TheaterLogo> {
   @override
   Widget build(BuildContext context) {
     final provider = _provider;
-    if (provider == null || _hasFailed) {
-      return SizedBox.square(
-        dimension: TheaterLogo.size,
-        child: Icon(
-          Icons.theaters_outlined,
-          color: context.colorScheme.primary,
-        ),
-      );
-    }
+    if (provider == null || _hasFailed)
+      return _buildFallback(context);
 
     // Logo is only displayed once its background is known, to avoid a color flash
     final backgroundColor = _backgroundColor;
@@ -82,6 +75,17 @@ class _TheaterLogoState extends State<TheaterLogo> {
       child: Image(
         image: provider,
         fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => _buildFallback(context),    // Color may be known while the image can't be loaded again (e.g. evicted from the cache, offline)
+      ),
+    );
+  }
+
+  Widget _buildFallback(BuildContext context) {
+    return SizedBox.square(
+      dimension: TheaterLogo.size,
+      child: Icon(
+        Icons.theaters_outlined,
+        color: context.colorScheme.primary,
       ),
     );
   }
@@ -118,7 +122,7 @@ class _TheaterLogoState extends State<TheaterLogo> {
 
   void _onImage(ImageInfo info, bool synchronousCall) {
     _stopListening();
-    unawaited(_computeBackgroundColor(info.clone(), widget.path!));
+    unawaited(_computeBackgroundColor(info, widget.path!));
   }
 
   void _onError(Object error, StackTrace? stackTrace) {
@@ -142,7 +146,7 @@ class _TheaterLogoState extends State<TheaterLogo> {
       if (mounted && widget.path == path)
         setState(() => _hasFailed = true);
     } finally {
-      info.dispose();   // Clone: the image itself is still owned by the image cache
+      info.dispose();   // The stream gave this listener its own handle of the image, to release when done (the image cache keeps its own)
     }
   }
 
