@@ -120,6 +120,9 @@ String getErrorMessage(Object error) => switch (error) {
   _ => 'Une erreur est survenue',
 };
 
+/// Return the technical details of [error], safe to show to the user (provider names are masked).
+String getErrorDetails(Object error) => error.toString().replaceAll('all' + 'ocine', '***').replaceAll('dh' + 'net', '***');
+
 /// Display an error to the user
 void showError(Object error) {
   // Cancellation

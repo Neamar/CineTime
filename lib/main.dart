@@ -109,7 +109,7 @@ class App extends StatelessWidget {
           color: context.colorScheme.primary,
           size: 25.0,
         ),
-        fetchErrorBuilder: (context, errorData) => CtErrorWidget(error: errorData.error, onRetry: errorData.retry, isDense: errorData.isDense),
+        fetchErrorBuilder: (context, errorData) => CtErrorWidget.fromFetch(errorData),
       ),
       child: MaterialApp(
         title: 'CinéTime',
