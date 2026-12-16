@@ -52,14 +52,9 @@ class CtErrorWidget extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Tooltip(
-                triggerMode: TooltipTriggerMode.longPress,
-                preferBelow: false,
-                message: getErrorDetails(error),
-                child: Icon(
-                  Icons.error_outline,
-                  color: context.colorScheme.primary,
-                ),
+              Icon(
+                Icons.error_outline,
+                color: context.colorScheme.primary,
               ),
               AppResources.spacerTiny,
               const Text('Impossible de récupérer les données'),
@@ -78,16 +73,11 @@ class CtErrorWidget extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Reason (the tooltip shows the technical details)
-          Tooltip(
-            triggerMode: TooltipTriggerMode.longPress,
-            preferBelow: false,
-            message: getErrorDetails(error),
-            child: Text(
-              getErrorMessage(error),
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodySmall?.copyWith(color: AppResources.colorLightGrey.withValues(alpha: 0.7)),
-            ),
+          // Reason
+          Text(
+            getErrorMessage(error),
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodySmall?.copyWith(color: AppResources.colorLightGrey.withValues(alpha: 0.7)),
           ),
 
           // Retry
