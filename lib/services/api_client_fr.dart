@@ -51,6 +51,9 @@ class FranceApiClient extends ApiClient {
   /// Request timeout duration
   static const _timeOutDuration = Duration(seconds: 30);
 
+  /// Max wait for the logos of a theater search (usually ~100 ms), after which results are displayed without them.
+  static const _theaterLogosSearchTimeout = Duration(seconds: 3);
+
   FranceApiClient() : _client = SleekHttpClient(
     authorityGetter: () => _graphAuthority,
     timeOutDuration: _timeOutDuration,
@@ -106,10 +109,10 @@ class FranceApiClient extends ApiClient {
     }).toList(growable: false);
 
     // The autocomplete only gives facade photos (not logos), so logos are fetched separately.
-    // If it fails, theaters are just displayed without logo.
+    // If it fails or takes too long (results must not wait for a cosmetic data), theaters are just displayed without logo.
     Map<ApiId, String?> logos;
     try {
-      logos = await _getTheaterLogos(theaters);
+      logos = await _getTheaterLogos(theaters).timeout(_theaterLogosSearchTimeout);
     } catch (e, s) {
       reportError(e, s);
       logos = const {};
