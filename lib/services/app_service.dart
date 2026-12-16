@@ -16,7 +16,7 @@ class AppService {
   //#region Init
   static final AppService instance = AppService();
 
-  Country _country = StorageService.readCountry() ?? _initCountry();
+  Country _country = StorageService.country ?? _initCountry();
   Country get country => _country;
 
   /// Country to use when none has been saved yet, saved right away so it doesn't change on next launch.
@@ -140,7 +140,7 @@ class AppService {
   /// The marker is only set when everything succeeded, otherwise it's all done again on next launch.
   /// To remove: this region (and its calls in selectTheater/addToFavorites), its call in main(), [ApiClient.getTheaterLogos] (and implementations), and the marker in [StorageService].
   Future<void> migrateTheaterLogos() async {
-    if (StorageService.readTheaterLogosMigrated()) return;
+    if (StorageService.theaterLogosMigrated) return;
 
     try {
       await Future.delayed(_theaterLogosMigrationDelay);

@@ -600,7 +600,7 @@ class MoviesPageBloc with Disposable {
 
   final isSearchVisible = DataStream(false);
   final searchController = TextEditingController();
-  late final filterSortData = DataStream<_FilterSortData>(_FilterSortData(sortType: StorageService.readMovieSorting() ?? MovieSortType.usersRating));
+  late final filterSortData = DataStream<_FilterSortData>(_FilterSortData(sortType: StorageService.movieSorting ?? MovieSortType.usersRating));
 
   /// Last fetched data
   MoviesShowTimes? _data;

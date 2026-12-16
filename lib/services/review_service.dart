@@ -48,7 +48,7 @@ class ReviewService {
   /// Users updating the app already know it, so they are considered as installed for long enough (but still need to do the actions).
   static Future<void> init() async {
     try {
-      if (StorageService.readReviewFirstSeenAt() != null) return;
+      if (StorageService.reviewFirstSeenAt != null) return;
 
       final now = DateTime.now();
       // If the user already has provider data (selected/favorite theaters, hidden movies), it means they updated the app, so consider them as installed for long enough to be eligible for the popup.
@@ -66,7 +66,7 @@ class ReviewService {
     if (!positiveAction) return;
 
     try {
-      final actionCount = StorageService.readReviewActionCount() + 1;
+      final actionCount = StorageService.reviewActionCount + 1;
       await StorageService.saveReviewActionCount(actionCount);
       if (!_isPopupEligible(actionCount)) return;
 
@@ -86,9 +86,9 @@ class ReviewService {
     if (_force) return true;
 
     final now = DateTime.now();
-    final firstSeenAt = StorageService.readReviewFirstSeenAt();
-    final lastRequestAt = StorageService.readReviewLastRequestAt();
-    final bannerClickedAt = StorageService.readReviewBannerClickedAt();
+    final firstSeenAt = StorageService.reviewFirstSeenAt;
+    final lastRequestAt = StorageService.reviewLastRequestAt;
+    final bannerClickedAt = StorageService.reviewBannerClickedAt;
     return actionCount >= _popupMinActionCount
       && firstSeenAt != null && now.difference(firstSeenAt) >= _popupMinAppAge
       && (lastRequestAt == null || now.difference(lastRequestAt) >= _popupMinDelay)
@@ -102,14 +102,14 @@ class ReviewService {
   static bool get shouldShowBanner {
     try {
       final now = DateTime.now();
-      final clickedAt = StorageService.readReviewBannerClickedAt();
+      final clickedAt = StorageService.reviewBannerClickedAt;
       if (clickedAt != null && (_force || now.difference(clickedAt) < _bannerClickDelay)) return false;
-      final dismissedAt = StorageService.readReviewBannerDismissedAt();
+      final dismissedAt = StorageService.reviewBannerDismissedAt;
       if (dismissedAt != null && (_force || now.difference(dismissedAt) < _bannerDismissDelay)) return false;
       if (_force) return true;
 
-      final lastRequestAt = StorageService.readReviewLastRequestAt();
-      return StorageService.readReviewActionCount() >= _bannerMinActionCount
+      final lastRequestAt = StorageService.reviewLastRequestAt;
+      return StorageService.reviewActionCount >= _bannerMinActionCount
         && (lastRequestAt == null || now.difference(lastRequestAt) >= _bannerMinDelay);
     } catch (e, s) {
       reportError(e, s);

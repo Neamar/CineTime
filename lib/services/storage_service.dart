@@ -28,7 +28,7 @@ class StorageService {
   //#region Country
   static const _countryKey = 'country';
   static Future<void> saveCountry(Country country) => _storage.setString(_countryKey, country.name);
-  static Country? readCountry() => Country.values.firstWhereOrNull((c) => c.name == _storage.getString(_countryKey));
+  static Country? get country => Country.values.firstWhereOrNull((c) => c.name == _storage.getString(_countryKey));
 
   /// Keys of the data tied to an API provider, which is not valid anymore after switching country.
   static const _providerKeys = [_selectedTheatersKey, _favoriteTheatersKey, _hiddenMoviesIdsKey];
@@ -44,7 +44,7 @@ class StorageService {
   //#region Sorting
   static const _movieSortingKey = 'movieSorting';
   static Future<void> saveMovieSorting(MovieSortType value) => _storage.setString(_movieSortingKey, value.name);
-  static MovieSortType? readMovieSorting() => MovieSortType.values.firstWhereOrNull((e) => e.name == _storage.getString(_movieSortingKey));
+  static MovieSortType? get movieSorting => MovieSortType.values.firstWhereOrNull((e) => e.name == _storage.getString(_movieSortingKey));
   //#endregion
 
   //#region Theaters
@@ -121,7 +121,7 @@ class StorageService {
 
   /// TEMP Whether the logos of theaters saved before logos existed have been fetched (see AppService.migrateTheaterLogos).
   static const _theaterLogosMigratedKey = 'theaterLogosMigrated';
-  static bool readTheaterLogosMigrated() => _storage.getBool(_theaterLogosMigratedKey) ?? false;
+  static bool get theaterLogosMigrated => _storage.getBool(_theaterLogosMigratedKey) ?? false;
   static Future<void> saveTheaterLogosMigrated() => _storage.setBool(_theaterLogosMigratedKey, true);
   //#endregion
 
@@ -152,19 +152,19 @@ class StorageService {
   /// When the banner was last clicked (date)
   static const _reviewBannerClickedAtKey = 'reviewBannerClickedAt';
 
-  static DateTime? readReviewFirstSeenAt() => _readDateTime(_reviewFirstSeenAtKey);
+  static DateTime? get reviewFirstSeenAt => _readDateTime(_reviewFirstSeenAtKey);
   static Future<void> saveReviewFirstSeenAt(DateTime value) => _saveDateTime(_reviewFirstSeenAtKey, value);
 
-  static int readReviewActionCount() => _storage.getInt(_reviewActionCountKey) ?? 0;
+  static int get reviewActionCount => _storage.getInt(_reviewActionCountKey) ?? 0;
   static Future<void> saveReviewActionCount(int value) => _storage.setInt(_reviewActionCountKey, value);
 
-  static DateTime? readReviewLastRequestAt() => _readDateTime(_reviewLastRequestAtKey);
+  static DateTime? get reviewLastRequestAt => _readDateTime(_reviewLastRequestAtKey);
   static Future<void> saveReviewLastRequestAt(DateTime value) => _saveDateTime(_reviewLastRequestAtKey, value);
 
-  static DateTime? readReviewBannerDismissedAt() => _readDateTime(_reviewBannerDismissedAtKey);
+  static DateTime? get reviewBannerDismissedAt => _readDateTime(_reviewBannerDismissedAtKey);
   static Future<void> saveReviewBannerDismissedAt(DateTime value) => _saveDateTime(_reviewBannerDismissedAtKey, value);
 
-  static DateTime? readReviewBannerClickedAt() => _readDateTime(_reviewBannerClickedAtKey);
+  static DateTime? get reviewBannerClickedAt => _readDateTime(_reviewBannerClickedAtKey);
   static Future<void> saveReviewBannerClickedAt(DateTime value) => _saveDateTime(_reviewBannerClickedAtKey, value);
 
   static DateTime? _readDateTime(String key) {
