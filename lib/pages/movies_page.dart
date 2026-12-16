@@ -46,7 +46,9 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                 controller: bloc.fetchController,
                 fetchAtInit: false,
                 task: bloc.fetch,
+                initBuilder: (context) => const _LoadingView(),    // Same as while fetching, to avoid an empty first frame
                 config: FetcherConfig(
+                  fetchingBuilder: (context) => const _LoadingView(),
                   fetchErrorBuilder: (context, errorData) => CtErrorWidget.fromFetch(errorData, extra: _buildErrorExtra()),
                 ),
                 builder: (context, moviesShowtimesData) {
@@ -467,6 +469,35 @@ class _StatusBanner extends StatelessWidget implements PreferredSizeWidget {
       triggerMode: TooltipTriggerMode.tap,
       showDuration: const Duration(seconds: 5),
       child: child,
+    );
+  }
+}
+
+/// Shown while the list is loading: the app logo above the usual loader.
+class _LoadingView extends StatelessWidget {
+  const _LoadingView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Same look as the native splash screen: the app logo on a red background
+          Container(
+            width: 96,
+            height: 96,
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppResources.colorSplash,
+            ),
+            child: Image.asset('assets/logo.png'),
+          ),
+          AppResources.spacerHuge,
+          DefaultFetcherConfig.of(context).fetchingBuilder?.call(context) ?? const SizedBox(),
+        ],
+      ),
     );
   }
 }
