@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 
 import 'icon_message.dart';
 
-class EmptySearchResultMessage extends StatelessWidget {
-  static final noResult = EmptySearchResultMessage(
+class FullPageMessage extends StatelessWidget {
+  static final noResult = FullPageMessage(
     icon: IconMessage.iconSad,
     message: 'Aucun\nRÉSULTAT',
     backgroundColor: AppResources.colorDarkBlue,
     imageAssetPath: 'assets/empty.png',
   );
 
-  const EmptySearchResultMessage({super.key,
+  const FullPageMessage({super.key,
     required this.icon,
     required this.message,
     required this.backgroundColor,

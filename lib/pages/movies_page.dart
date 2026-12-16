@@ -518,7 +518,7 @@ class _FilteredMovieListViewState extends State<_FilteredMovieListView> {
     if (filteredMoviesShowTimes.isEmpty)
       return FillRemainsScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: EmptySearchResultMessage.noResult,
+        child: FullPageMessage.noResult,
       );
 
     return ListView.builder(

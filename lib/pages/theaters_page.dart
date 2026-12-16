@@ -61,7 +61,7 @@ class _TheatersPageState extends State<TheatersPage> with BlocProvider<TheatersP
               )
             : null,
           body: theaters.isEmpty
-            ? EmptySearchResultMessage(
+            ? FullPageMessage(
                 icon: Icons.add_location_alt_outlined,
                 message: 'Aucun\nCINÉMA\nAjoutez-en un avec le bouton +',
                 backgroundColor: AppResources.colorDarkRed,

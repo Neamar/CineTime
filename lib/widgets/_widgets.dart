@@ -8,5 +8,5 @@ export 'show_more.dart';
 export 'tiny_chip.dart';
 export 'scaling_header.dart';
 export 'smooth_star_rating.dart';
-export 'empty_search_result_message.dart';
+export 'full_page_message.dart';
 export 'horizontal_scroll_fade.dart';
