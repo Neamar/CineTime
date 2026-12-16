@@ -5,9 +5,18 @@ import 'package:cinetime/utils/_utils.dart';
 import '_models.dart';
 
 class MoviesShowTimes {
-  MoviesShowTimes({required this.theaters, required this.moviesShowTimes, required this.ghostShowTimes, required this.fetchedFrom, required this.fetchedTo, required this.updatedAt, required this.isFallback});
+  MoviesShowTimes({
+    required this.theaters,
+    required this.moviesShowTimes,
+    required this.ghostShowTimes,
+    required this.fetchedFrom,
+    required this.fetchedTo,
+    required this.updatedAt,
+    required this.isFallback,
+    required this.unavailableTheaters,
+  });
 
-  /// List of all theaters
+  /// List of all theaters (including [unavailableTheaters])
   final List<Theater> theaters;
 
   /// List of movies, containing showtimes for each theater
@@ -27,6 +36,12 @@ class MoviesShowTimes {
 
   /// Whether some theater data is an outdated fallback, served because it couldn't be updated (e.g. offline)
   final bool isFallback;
+
+  /// Theaters whose showtimes couldn't be fetched (e.g. offline, without cached data)
+  final List<Theater> unavailableTheaters;
+
+  /// Whether some theater data couldn't be updated: outdated ([isFallback]), or missing ([unavailableTheaters])
+  bool get isIncomplete => isFallback || unavailableTheaters.isNotEmpty;
 
   late final String periodDisplay = () {
     var fetchedTo = this.fetchedTo;

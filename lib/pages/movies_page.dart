@@ -51,15 +51,15 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                     builder: (context, filterSortData) {
                       final dayFilter = filterSortData.dayFilter;
                       final fromTime = filterSortData.fromTime;
-                      final fallbackBanner = moviesShowtimesData.isFallback ? _FallbackBanner(moviesShowtimesData.updatedAt) : null;
+                      final statusBanner = moviesShowtimesData.isIncomplete ? _StatusBanner(moviesShowtimesData) : null;
                       return Scaffold(
                         appBar: PreferredSize(
-                          preferredSize: Size.fromHeight(kToolbarHeight + (fallbackBanner?.preferredSize.height ?? 0)),
+                          preferredSize: Size.fromHeight(kToolbarHeight + (statusBanner?.preferredSize.height ?? 0)),
                           child: () {
                             // Normal AppBar
                             if (!isSearchVisible) {
                               return AppBar(
-                                bottom: fallbackBanner,
+                                bottom: statusBanner,
                                 flexibleSpace: SafeArea(
                                   bottom: false,
                                   child: Align(   // flexibleSpace spans the whole app bar (bottom included): keep content in the toolbar area
@@ -162,7 +162,7 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                             // Search bar
                             else {
                               return AppBar(
-                                bottom: fallbackBanner,
+                                bottom: statusBanner,
                                 title: TextField(
                                   controller: bloc.searchController,
                                   decoration: InputDecoration(
@@ -373,36 +373,70 @@ class _SortButton extends StatelessWidget {
   }
 }
 
-/// Shown under the app bar when showtimes are an outdated fallback, because they couldn't be updated (e.g. offline).
-class _FallbackBanner extends StatelessWidget implements PreferredSizeWidget {
-  const _FallbackBanner(this.updatedAt);
+/// Shown under the app bar when some showtimes couldn't be updated: missing (unavailable theaters), or outdated (fallback, e.g. offline).
+/// One line per case.
+class _StatusBanner extends StatelessWidget implements PreferredSizeWidget {
+  _StatusBanner(MoviesShowTimes data) : _lines = [
+    if (data.unavailableTheaters.isNotEmpty)
+      if (data.unavailableTheaters.length == 1)
+        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.first.name}', null)
+      else
+        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.length} cinémas', data.unavailableTheaters.map((t) => t.name).join('\n')),
+    if (data.isFallback)
+      (Icons.cloud_off, "Mise à jour impossible · horaires d'${timeago.format(data.updatedAt)}", null),
+  ];
 
-  final DateTime updatedAt;
+  /// Icon, text, and optional details shown in a tooltip on tap
+  final List<(IconData, String, String?)> _lines;
+
+  static const _lineHeight = 24.0;
 
   @override
-  Size get preferredSize => const Size.fromHeight(24);
+  Size get preferredSize => Size.fromHeight(_lineHeight * _lines.length);
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      size: preferredSize,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),    // Mimic default AppBar spacing
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off, size: 14, color: context.colorScheme.onPrimary.withValues(alpha: 0.8)),
-            AppResources.spacerTiny,
-            Expanded(
-              child: Text(
-                "Mise à jour impossible · horaires d'${timeago.format(updatedAt)}",
-                style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary.withValues(alpha: 0.8)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    return Column(
+      children: [
+        for (final (icon, text, details) in _lines)
+          SizedBox(
+            height: _lineHeight,
+            child: _withDetails(
+              details,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),    // Mimic default AppBar spacing
+                child: Row(
+                  children: [
+                    Icon(icon, size: 16, color: Colors.amber),
+                    AppResources.spacerTiny,
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (details != null) ...[
+                      AppResources.spacerTiny,
+                      Icon(Icons.info_outline, size: 16, color: context.colorScheme.onPrimary),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+      ],
+    );
+  }
+
+  Widget _withDetails(String? details, Widget child) {
+    if (details == null) return child;
+    return Tooltip(
+      message: details,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 5),
+      child: child,
     );
   }
 }
@@ -636,12 +670,12 @@ class MoviesPageBloc with Disposable {
     if (data == null) return;
 
     // Retry when data couldn't be updated last time, otherwise wait for it to be outdated
-    if (data.isFallback || DateTime.now().difference(data.updatedAt) >= CachePolicies.showtimes.freshFor) _autoRefresh();
+    if (data.isIncomplete || DateTime.now().difference(data.updatedAt) >= CachePolicies.showtimes.freshFor) _autoRefresh();
   }
 
   void _onConnectivityChanged(List<ConnectivityResult> results) {
     // Retry when data couldn't be updated last time and network is back
-    if (_data?.isFallback == true && !results.contains(ConnectivityResult.none)) _autoRefresh();
+    if (_data?.isIncomplete == true && !results.contains(ConnectivityResult.none)) _autoRefresh();
   }
 
   void refresh({bool userAsked = false}) {

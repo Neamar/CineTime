@@ -118,17 +118,28 @@ class BelgiumApiClient extends ApiClient {
     final moviesShowTimesMap = <String, MovieShowTimes>{};
     final ghostShowTimesMap = <Theater, List<ShowTime>>{};
     final cacheStatus = CacheStatus();
+    final theaterFailures = TheaterFailures();
 
     for (final theater in theaters) {
       // Url has no date, so the default cache key stays the same the next days (past showtimes are filtered out when parsing)
+      // Only the request is caught: a parsing error is a bug, and must still fail the whole list
       final encodedName = Uri.encodeComponent(theater.name);
-      final htmlContent = await _client.send<String>(HttpMethod.get, '/cinema/${theater.id.id}/$encodedName',
-        extra: CacheOptions(policy: showtimesCachePolicy(mode), status: cacheStatus).toExtra(),
-      );
+      final String htmlContent;
+      try {
+        htmlContent = await _client.send<String>(HttpMethod.get, '/cinema/${theater.id.id}/$encodedName',
+          extra: CacheOptions(policy: showtimesCachePolicy(mode), status: cacheStatus).toExtra(),
+        );
+      } catch (e, s) {
+        theaterFailures.add(theater, e, s);
+        continue;
+      }
 
       final document = html_parser.parse(htmlContent);
       _parseMoviesFromCinemaPage(document, theater, moviesShowTimesMap, ghostShowTimesMap);
     }
+
+    // Throws if all theaters failed
+    final unavailableTheaters = theaterFailures.resolve(theaters);
 
     return MoviesShowTimes(
       theaters: theaters,
@@ -138,6 +149,7 @@ class BelgiumApiClient extends ApiClient {
       fetchedTo: to,
       updatedAt: cacheStatus.oldestUpdate ?? DateTime.now(),
       isFallback: cacheStatus.isFallback,
+      unavailableTheaters: unavailableTheaters,
     );
   }
 

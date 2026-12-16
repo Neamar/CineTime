@@ -190,6 +190,9 @@ class FranceApiClient extends ApiClient {
     // Origin of all theaters data
     final cacheStatus = CacheStatus();
 
+    // Theaters that couldn't be fetched
+    final theaterFailures = TheaterFailures();
+
     // For each theater
     for (final theater in theaters) {
       // Prepare request
@@ -219,27 +222,34 @@ class FranceApiClient extends ApiClient {
       const query = r'query MovieShowtimes($id: String!, $after: String, $count: Int, $from: DateTime!, $to: DateTime!, $hasPreview: Boolean, $order: [ShowtimeSorting], $country: CountryCode) { movieShowtimeList(theater: $id, from: $from, to: $to, after: $after, first: $count, hasPreview: $hasPreview, order: $order) { totalCount pageInfo { hasNextPage endCursor } edges { node { showtimes { startsAt projection experience diffusionVersion tags data { ticketing { urls provider } } } movie { id title languages credits(department: DIRECTION, first: 3) { edges { node { person { firstName lastName } } } } cast(first: 5) { edges { node { actor { firstName lastName } voiceActor { firstName lastName } originalVoiceActor { firstName lastName } } } } releases(type: [RELEASED], country: $country) { releaseDate { date } } genres runTime videos(externalVideo: false, first: 1) { id internalId } stats { userRating { score(base: 5) } pressReview { score(base: 5) } } poster { url } } } } } }';
 
       // Send request
-      var responseJson = await _sendGraphQL<JsonObject>(
-        query: query,
-        variables: {
-          'id': theater.id.encodedId,
-          'from': _dateToString(from),
-          'to': _dateToString(to),
-          'count': 100,
-          'hasPreview': false,
-          'order': [
-            'PREVIEW',
-            'REVERSE_RELEASE_DATE',
-            'WEEKLY_POPULARITY'
-          ],
-          'country': 'FRANCE'
-        },
-        cache: CacheOptions(
-          key: '$query|${theater.id.encodedId}',    // Without dates, so a response stays usable the next days (past showtimes are filtered out when parsing)
-          policy: showtimesCachePolicy(mode),
-          status: cacheStatus,
-        ),
-      );
+      // Only the request is caught: a parsing error is a bug, and must still fail the whole list
+      JsonObject responseJson;
+      try {
+        responseJson = await _sendGraphQL<JsonObject>(
+          query: query,
+          variables: {
+            'id': theater.id.encodedId,
+            'from': _dateToString(from),
+            'to': _dateToString(to),
+            'count': 100,
+            'hasPreview': false,
+            'order': [
+              'PREVIEW',
+              'REVERSE_RELEASE_DATE',
+              'WEEKLY_POPULARITY'
+            ],
+            'country': 'FRANCE'
+          },
+          cache: CacheOptions(
+            key: '$query|${theater.id.encodedId}',    // Without dates, so a response stays usable the next days (past showtimes are filtered out when parsing)
+            policy: showtimesCachePolicy(mode),
+            status: cacheStatus,
+          ),
+        );
+      } catch (e, s) {
+        theaterFailures.add(theater, e, s);
+        continue;
+      }
 
       // Process response
       responseJson = responseJson['data']!;
@@ -418,6 +428,9 @@ class FranceApiClient extends ApiClient {
       }
     }
 
+    // Handle failed theaters (throws if all failed)
+    final unavailableTheaters = theaterFailures.resolve(theaters);
+
     // Return data
     return MoviesShowTimes(
       theaters: theaters,
@@ -427,6 +440,7 @@ class FranceApiClient extends ApiClient {
       fetchedTo: to,
       updatedAt: cacheStatus.oldestUpdate ?? DateTime.now(),
       isFallback: cacheStatus.isFallback,
+      unavailableTheaters: unavailableTheaters,
     );
   }
 
