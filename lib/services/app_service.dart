@@ -83,6 +83,7 @@ class AppService {
   bool isSelected(Theater theater) => selectedTheaters.value.contains(theater);
 
   bool selectTheater(Theater theater, {bool clearFirst = false}) {
+    theater = _withSavedLogo(theater);   // TEMP, with the logos migration
     if (!clearFirst && selectedTheaters.value.length >= _maxSelected) {
       showMessage(App.navigatorContext, 'Maximum $_maxSelected cinémas 😢', isError: true); // Do not await
       return false;
@@ -110,6 +111,7 @@ class AppService {
   bool isFavorite(Theater theater) => favoriteTheaters.value.contains(theater);
 
   void addToFavorites(Theater theater) {
+    theater = _withSavedLogo(theater);   // TEMP, with the logos migration
     favoriteTheaters.add(UnmodifiableSetView({...favoriteTheaters.value, theater}));
     AnalyticsService.countEvent('theater_favorited', {
       'theaterId': theater.id.id,
@@ -136,7 +138,7 @@ class AppService {
 
   /// TEMP Fetch the logos of the theaters saved before logos existed. Meant to be called at startup, without waiting for it.
   /// The marker is only set when everything succeeded, otherwise it's all done again on next launch.
-  /// To remove: this region, its call in main(), [ApiClient.getTheaterLogos] (and implementations), and the marker in [StorageService].
+  /// To remove: this region (and its calls in selectTheater/addToFavorites), its call in main(), [ApiClient.getTheaterLogos] (and implementations), and the marker in [StorageService].
   Future<void> migrateTheaterLogos() async {
     if (StorageService.readTheaterLogosMigrated()) return;
 
@@ -162,5 +164,14 @@ class AppService {
 
   static Set<Theater> _withLogos(Set<Theater> theaters, Map<ApiId, String?> logos) =>
     theaters.map((theater) => logos.containsKey(theater.id) ? theater.withPoster(logos[theater.id]) : theater).toSet();
+
+  /// TEMP [theater] with the logo of its saved version, if it has none itself.
+  /// The UI can hold an older instance (e.g. listed before the migration), that would otherwise replace the saved theater and lose its logo for good.
+  Theater _withSavedLogo(Theater theater) {
+    if (theater.poster != null) return theater;
+
+    final savedPoster = selectedTheaters.value.lookup(theater)?.poster ?? favoriteTheaters.value.lookup(theater)?.poster;
+    return savedPoster == null ? theater : theater.withPoster(savedPoster);
+  }
   //#endregion
 }
