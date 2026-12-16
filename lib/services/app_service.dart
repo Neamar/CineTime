@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:cinetime/main.dart';
 import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/api_client.dart';
@@ -85,7 +84,7 @@ class AppService {
   bool selectTheater(Theater theater, {bool clearFirst = false}) {
     theater = _withSavedLogo(theater);   // TEMP, with the logos migration
     if (!clearFirst && selectedTheaters.value.length >= _maxSelected) {
-      showMessage(App.navigatorContext, 'Maximum $_maxSelected cinémas 😢', isError: true); // Do not await
+      showMessage('Maximum $_maxSelected cinémas 😢', isError: true);
       return false;
     }
 
@@ -95,7 +94,7 @@ class AppService {
 
   bool unselectTheater(Theater theater) {
     if (selectedTheaters.value.length <= 1) {
-      showMessage(App.navigatorContext, 'Minium 1 cinéma', isError: true); // Do not await
+      showMessage('Minium 1 cinéma', isError: true);
       return false;
     }
 

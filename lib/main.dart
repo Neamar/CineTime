@@ -104,7 +104,7 @@ class App extends StatelessWidget {
     return DefaultFetcherConfig(
       config: FetcherConfig(
         onError: reportError,
-        onDisplayError: showError,
+        onDisplayError: (_, error) => showError(error),
         fetchingBuilder: (context) => SpinKitFadingCube(
           color: context.colorScheme.primary,
           size: 25.0,

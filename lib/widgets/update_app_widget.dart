@@ -40,7 +40,7 @@ class UpdateAppWidget extends StatelessWidget {
                         await InAppUpdate.performImmediateUpdate();
                       } catch(e, s) {
                         reportError(e, s);
-                        if (context.mounted) showError(context, const DisplayableException('Impossible de mettre à jour l\'application\nVeuillez essayer manuellement depuis le Play Store.'));
+                        showError(const DisplayableException('Impossible de mettre à jour l\'application\nVeuillez essayer manuellement depuis le Play Store.'));
                       }
                     },
                     child: const Text('Mettre à jour l\'application'),

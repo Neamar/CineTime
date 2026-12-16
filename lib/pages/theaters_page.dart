@@ -193,7 +193,7 @@ mixin MultiSelectionMode<T extends StatefulWidget> on State<T> {
     });
 
     // Display a message
-    showMessage(context, 'Sélection multiple de cinéma activée');
+    showMessage('Sélection multiple de cinéma activée');
   }
 }
 

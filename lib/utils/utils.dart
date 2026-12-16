@@ -121,12 +121,12 @@ String getErrorMessage(Object error) => switch (error) {
 };
 
 /// Display an error to the user
-Future<void> showError(BuildContext context, Object error) async {
+void showError(Object error) {
   // Cancellation
   if (error is OperationCanceledException && error.silent) return;
 
   // Display error
-  showMessage(context, getErrorMessage(error), isError: true);
+  showMessage(getErrorMessage(error), isError: true);
 }
 
 /// Report error to Sentry
