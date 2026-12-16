@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image_ce/cached_network_image.dart' show CachedNetworkImageProvider, DefaultCacheManager;
 import 'package:cinetime/pages/_pages.dart';
 import 'package:cinetime/services/app_service.dart';
@@ -55,6 +57,9 @@ Future<void> main() async {
 
   // Start app
   runApp(const App());
+
+  // TEMP Fetch logos of already saved theaters, in the background
+  unawaited(AppService.instance.migrateTheaterLogos());
 }
 
 /// Init Sentry bug reporting.

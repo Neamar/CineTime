@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:cinetime/resources/_resources.dart';
 import 'package:cinetime/services/analytics_service.dart';
@@ -492,7 +491,7 @@ class _FilteredMovieListViewState extends State<_FilteredMovieListView> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: AppResources.paddingCardList,
       itemCount: filteredMoviesShowTimes.length,
-      itemExtent: 100 * max(MediaQuery.textScalerOf(context).scale(1), 1.0),
+      itemExtent: context.scaleWithText(100),
       itemBuilder: (context, index) {
         return MovieCard(
           key: ObjectKey(filteredMoviesShowTimes[index]),

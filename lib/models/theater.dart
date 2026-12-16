@@ -10,12 +10,27 @@ class Theater extends Identifiable implements Comparable<Theater> {
     this.zipCode,
     this.city,
     this.distance,
+    this.poster,
   }) : super(id);
 
   final String name;
   final String? street;
   final String? zipCode;
   final String? city;
+
+  /// Logo path, like [Movie.poster] (use `AppService.api.getImageUrl` to get the full url).
+  /// Null if the theater has no logo.
+  final String? poster;
+
+  Theater withPoster(String? poster) => Theater(
+    id: id,
+    name: name,
+    street: street,
+    zipCode: zipCode,
+    city: city,
+    distance: distance,
+    poster: poster,
+  );
 
   final double? distance;  // Distance to user's position when searching, in km
   String? get distanceDisplay {
@@ -55,6 +70,7 @@ class Theater extends Identifiable implements Comparable<Theater> {
     street: json['street'],
     zipCode: json['zipCode'],
     city: json['city'],
+    poster: json['poster'],
   );
   Map<String, dynamic> toJson() => {
     'id': id.encodedId,
@@ -62,6 +78,7 @@ class Theater extends Identifiable implements Comparable<Theater> {
     'street': street,
     'zipCode': zipCode,
     'city': city,
+    'poster': poster,
   };
 }
 

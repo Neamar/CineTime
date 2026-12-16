@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cinetime/models/date_time.dart';
 import 'package:cinetime/resources/_resources.dart';
@@ -59,6 +60,9 @@ extension ExtendedNum on num {
 extension ExtendedBuildContext on BuildContext {
   TextTheme get textTheme => Theme.of(this).textTheme;
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
+
+  /// Grow [extent] with the OS text scale (never shrink it), so a fixed-extent item still fits its texts.
+  double scaleWithText(double extent) => extent * max(MediaQuery.textScalerOf(this).scale(1), 1.0);
 
   bool get canPop => ModalRoute.of(this)?.canPop == true;
 

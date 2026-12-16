@@ -17,6 +17,12 @@ abstract class ApiClient {
 
   Future<List<Theater>> searchTheaters(String query);
   Future<List<Theater>> searchTheatersGeo(double latitude, double longitude);
+
+  /// TEMP Get the logo path of [theaters] saved before logos existed, by theater id (null if a theater has no logo).
+  /// Throws if a request fails.
+  /// To remove with the migration (see [AppService.migrateTheaterLogos]).
+  Future<Map<ApiId, String?>> getTheaterLogos(List<Theater> theaters);
+
   Future<MoviesShowTimes> getMoviesList(List<Theater> theaters, {FetchMode mode = FetchMode.normal});
   Future<MovieInfo> getMovieInfo(ApiId movieId);
   Future<VideoData?> getVideoData(ApiId videoId);
