@@ -10,6 +10,7 @@ import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:cinetime/widgets/dialogs/showtime_dialog.dart';
+import 'package:cinetime/widgets/error_widget.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -45,21 +46,26 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                 controller: bloc.fetchController,
                 fetchAtInit: false,
                 task: bloc.fetch,
+                initBuilder: (context) => const _LoadingView(),    // Same as while fetching, to avoid an empty first frame
+                config: FetcherConfig(
+                  fetchingBuilder: (context) => const _LoadingView(),
+                  fetchErrorBuilder: (context, errorData) => CtErrorWidget.fromFetch(errorData, extra: _buildErrorExtra()),
+                ),
                 builder: (context, moviesShowtimesData) {
                   return DataStreamBuilder<_FilterSortData>(
                     stream: bloc.filterSortData,
                     builder: (context, filterSortData) {
                       final dayFilter = filterSortData.dayFilter;
                       final fromTime = filterSortData.fromTime;
-                      final fallbackBanner = moviesShowtimesData.isFallback ? _FallbackBanner(moviesShowtimesData.updatedAt) : null;
+                      final statusBanner = moviesShowtimesData.isIncomplete ? _StatusBanner(moviesShowtimesData) : null;
                       return Scaffold(
                         appBar: PreferredSize(
-                          preferredSize: Size.fromHeight(kToolbarHeight + (fallbackBanner?.preferredSize.height ?? 0)),
+                          preferredSize: Size.fromHeight(kToolbarHeight + (statusBanner?.preferredSize.height ?? 0)),
                           child: () {
                             // Normal AppBar
                             if (!isSearchVisible) {
                               return AppBar(
-                                bottom: fallbackBanner,
+                                bottom: statusBanner,
                                 flexibleSpace: SafeArea(
                                   bottom: false,
                                   child: Align(   // flexibleSpace spans the whole app bar (bottom included): keep content in the toolbar area
@@ -162,7 +168,7 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
                             // Search bar
                             else {
                               return AppBar(
-                                bottom: fallbackBanner,
+                                bottom: statusBanner,
                                 title: TextField(
                                   controller: bloc.searchController,
                                   decoration: InputDecoration(
@@ -233,6 +239,32 @@ class _MoviesPageState extends State<MoviesPage> with BlocProvider<MoviesPage, M
           ),
         );
       },
+    );
+  }
+
+  /// Explains that the failure concerns the selected theaters, and offers a way out when none can be loaded.
+  Widget _buildErrorExtra() {
+    final theatersCount = bloc._theaters.length;
+    final lightGrey = AppResources.colorLightGrey;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Impossible de charger les séances de ${theatersCount == 1 ? 'votre cinéma' : 'vos $theatersCount cinémas'}.\nVous pouvez aussi modifier vos cinémas actifs.',
+          textAlign: TextAlign.center,
+          style: context.textTheme.bodyMedium?.copyWith(color: lightGrey),
+        ),
+        AppResources.spacerSmall,
+        OutlinedButton.icon(
+          onPressed: _goToTheatersPage,
+          icon: const Icon(Icons.edit),
+          label: const Text('Modifier mes cinémas'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: lightGrey,
+            side: BorderSide(color: lightGrey.withValues(alpha: 0.5)),
+          ),
+        ),
+      ],
     );
   }
 
@@ -373,35 +405,98 @@ class _SortButton extends StatelessWidget {
   }
 }
 
-/// Shown under the app bar when showtimes are an outdated fallback, because they couldn't be updated (e.g. offline).
-class _FallbackBanner extends StatelessWidget implements PreferredSizeWidget {
-  const _FallbackBanner(this.updatedAt);
+/// Shown under the app bar when some showtimes couldn't be updated: missing (unavailable theaters), or outdated (fallback, e.g. offline).
+/// One line per case.
+class _StatusBanner extends StatelessWidget implements PreferredSizeWidget {
+  _StatusBanner(MoviesShowTimes data) : _lines = [
+    if (data.unavailableTheaters.isNotEmpty)
+      if (data.unavailableTheaters.length == 1)
+        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.first.name}', data.unavailableTheaters.first.name)    // The name may be truncated: the tooltip shows it entirely
+      else
+        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.length} cinémas', data.unavailableTheaters.map((t) => t.name).join('\n')),
+    if (data.isFallback)
+      (Icons.cloud_off, "Mise à jour impossible · horaires d'${timeago.format(data.updatedAt)}", null),
+  ];
 
-  final DateTime updatedAt;
+  /// Icon, text, and optional details shown in a tooltip on tap
+  final List<(IconData, String, String?)> _lines;
+
+  static const _lineHeight = 24.0;
 
   @override
-  Size get preferredSize => const Size.fromHeight(24);
+  Size get preferredSize => Size.fromHeight(_lineHeight * _lines.length);
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      size: preferredSize,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),    // Mimic default AppBar spacing
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off, size: 14, color: context.colorScheme.onPrimary.withValues(alpha: 0.8)),
-            AppResources.spacerTiny,
-            Expanded(
-              child: Text(
-                "Mise à jour impossible · horaires d'${timeago.format(updatedAt)}",
-                style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary.withValues(alpha: 0.8)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    return Column(
+      children: [
+        for (final (icon, text, details) in _lines)
+          SizedBox(
+            height: _lineHeight,
+            child: _withDetails(
+              details,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),    // Mimic default AppBar spacing
+                child: Row(
+                  children: [
+                    Icon(icon, size: 16, color: Colors.amber),
+                    AppResources.spacerTiny,
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onPrimary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (details != null) ...[
+                      AppResources.spacerTiny,
+                      Icon(Icons.info_outline, size: 16, color: context.colorScheme.onPrimary),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+      ],
+    );
+  }
+
+  Widget _withDetails(String? details, Widget child) {
+    if (details == null) return child;
+    return Tooltip(
+      message: details,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 5),
+      child: child,
+    );
+  }
+}
+
+/// Shown while the list is loading: the app logo above the usual loader.
+class _LoadingView extends StatelessWidget {
+  const _LoadingView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Same look as the native splash screen: the app logo on a red background
+          Container(
+            width: 96,
+            height: 96,
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppResources.colorSplash,
+            ),
+            child: Image.asset('assets/logo.png'),
+          ),
+          AppResources.spacerHuge,
+          DefaultFetcherConfig.of(context).fetchingBuilder?.call(context) ?? const SizedBox(),
+        ],
       ),
     );
   }
@@ -484,7 +579,7 @@ class _FilteredMovieListViewState extends State<_FilteredMovieListView> {
     if (filteredMoviesShowTimes.isEmpty)
       return FillRemainsScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: EmptySearchResultMessage.noResult,
+        child: FullPageMessage.noResult,
       );
 
     return ListView.builder(
@@ -636,12 +731,12 @@ class MoviesPageBloc with Disposable {
     if (data == null) return;
 
     // Retry when data couldn't be updated last time, otherwise wait for it to be outdated
-    if (data.isFallback || DateTime.now().difference(data.updatedAt) >= CachePolicies.showtimes.freshFor) _autoRefresh();
+    if (data.isIncomplete || DateTime.now().difference(data.updatedAt) >= CachePolicies.showtimes.freshFor) _autoRefresh();
   }
 
   void _onConnectivityChanged(List<ConnectivityResult> results) {
     // Retry when data couldn't be updated last time and network is back
-    if (_data?.isFallback == true && !results.contains(ConnectivityResult.none)) _autoRefresh();
+    if (_data?.isIncomplete == true && !results.contains(ConnectivityResult.none)) _autoRefresh();
   }
 
   void refresh({bool userAsked = false}) {

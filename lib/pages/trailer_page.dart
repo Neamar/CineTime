@@ -5,6 +5,7 @@ import 'package:cinetime/services/api_client.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/_widgets.dart';
+import 'package:cinetime/widgets/error_widget.dart';
 import 'package:fetcher/fetcher_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +69,10 @@ class _TrailerPageState extends State<TrailerPage> {
           // Player
           FetchBuilder<VideoData?>(
             task: () => AppService.api.getVideoData(widget.trailerId),
+            config: FetcherConfig(
+              // Black page in landscape: no illustration
+              fetchErrorBuilder: (context, errorData) => CtErrorWidget.fromFetch(errorData, backgroundColor: Colors.black, showImage: false),
+            ),
             builder: (context, trailerData) {
               if (trailerData == null) {
                 return IconMessage(

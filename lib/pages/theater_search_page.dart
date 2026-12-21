@@ -85,7 +85,7 @@ class _TheaterSearchPageState extends State<TheaterSearchPage> with BlocProvider
           builder: (context, searchResult) {
             // No data
             if (searchResult.theaters == null)
-              return EmptySearchResultMessage(
+              return FullPageMessage(
                 icon: Icons.search,
                 message: 'Cherchez\nUN CINÉMA\npar nom${AppService.api.supportsGeoSearch ? ' ou localisation' : ''}',
                 backgroundColor: AppResources.colorDarkRed,
@@ -95,7 +95,7 @@ class _TheaterSearchPageState extends State<TheaterSearchPage> with BlocProvider
 
             // Empty list
             if (searchResult.theaters!.isEmpty)
-              return EmptySearchResultMessage(
+              return FullPageMessage(
                 icon: IconMessage.iconSad,
                 message: 'Aucun\nRÉSULTAT',
                 backgroundColor: AppResources.colorDarkBlue,

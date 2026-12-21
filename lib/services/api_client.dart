@@ -1,5 +1,6 @@
 import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/services/app_service.dart';
+import 'package:cinetime/utils/_utils.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sleek_http_client/sleek_http_client.dart' show ConnectivityInterceptor, LoggingInterceptor, LogLayout;
@@ -83,6 +84,29 @@ enum FetchMode {
 
   /// Refresh asked by the user, or triggered automatically (e.g. app resumed)
   pullToRefresh,
+}
+
+/// Collects the theaters whose request failed in [ApiClient.getMoviesList], so a single failing theater doesn't fail the whole list.
+class TheaterFailures {
+  final _failures = <({Theater theater, Object error, StackTrace stack})>[];
+
+  void add(Theater theater, Object error, StackTrace stack) => _failures.add((theater: theater, error: error, stack: stack));
+
+  /// Return the unavailable theaters, after reporting their errors.
+  /// Throws the first error instead if all [theaters] failed, as there is nothing to display.
+  List<Theater> resolve(List<Theater> theaters) {
+    if (_failures.isEmpty) return const [];
+
+    if (_failures.length == theaters.length) {
+      final first = _failures.first;
+      Error.throwWithStackTrace(first.error, first.stack);
+    }
+
+    for (final failure in _failures) {
+      reportError(failure.error, failure.stack);
+    }
+    return _failures.map((f) => f.theater).toList(growable: false);
+  }
 }
 
 

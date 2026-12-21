@@ -9,12 +9,17 @@ class AppResources {
   static const colorDarkBlue = Color(0xFF101E39);
   static const colorLightGrey = Color(0xFFFAFAFA);
 
+  /// Same as the native splash screen background (`appColor` in colors.xml)
+  static const colorSplash = Color(0xFFE73C45);
+
   // Spacer
-  static const spacerLarge = SizedBox(width: 20, height: 20);
-  static const spacerMedium = SizedBox(width: 15, height: 15);
-  static const spacerSmall = SizedBox(width: 10, height: 10);
-  static const spacerTiny = SizedBox(width: 5, height: 5);
   static const spacerExtraTiny = SizedBox(width: 2, height: 2);
+  static const spacerTiny = SizedBox(width: 5, height: 5);
+  static const spacerSmall = SizedBox(width: 10, height: 10);
+  static const spacerMedium = SizedBox(width: 15, height: 15);
+  static const spacerLarge = SizedBox(width: 20, height: 20);
+  static const spacerExtraLarge = SizedBox(width: 30, height: 30);
+  static const spacerHuge = SizedBox(width: 50, height: 50);
 
   // Border Radius
   static const borderRadiusTiny = BorderRadius.all(Radius.circular(5));

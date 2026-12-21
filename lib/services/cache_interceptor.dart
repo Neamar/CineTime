@@ -102,6 +102,15 @@ class CacheInterceptor implements HttpInterceptor {
       return entry.toResponse(request);
     }
 
+    // A request of the same batch already failed on the network: don't wait for it again (e.g. a slow server), serve the cache only
+    final networkError = options?.status?._networkError;
+    if (networkError != null) {
+      debugPrint('[CacheInterceptor] 🛟 OFFLINE — $logLabel');
+      if (entry == null) throw networkError;
+      options?.status?._record(entry.storedAt, isFallback: true);
+      return entry.toResponse(request);
+    }
+
     // Otherwise, proceed with the real request
     debugPrint('[CacheInterceptor] ❌ MISS — $logLabel');
     final networkCall = _fetchAndStore(request, chain, file, logLabel);
@@ -113,6 +122,7 @@ class CacheInterceptor implements HttpInterceptor {
     } on RequestAbortedException {
       rethrow;    // Cancelled on purpose: not a failure
     } catch (e, s) {
+      if (_isNetworkDown(e)) options?.status?._networkError ??= e;
       if (entry == null) rethrow;
       return _fallback(request, entry, options, logLabel, e, s);
     }
@@ -144,6 +154,10 @@ class CacheInterceptor implements HttpInterceptor {
     options?.status?._record(entry.storedAt, isFallback: true);
     return entry.toResponse(request);
   }
+
+  /// Whether [error] means the network is too slow (the client timeout, or the fallback delay) or offline, so the next requests would likely fail the same way.
+  /// A one-off connection error (e.g. a reset) fails fast, so it isn't one: the next requests can still be tried.
+  static bool _isNetworkDown(Object error) => error is RequestTimeoutException || error is TimeoutException || error is NoInternetException;
 
   /// Build the file name of a request's entry.
   /// Hashed, as raw keys can be long (GraphQL query in the body) and contain characters not allowed in file names.
@@ -220,6 +234,11 @@ class CacheStatus {
   /// Whether at least one response is a fallback, served because the network call failed.
   bool get isFallback => _isFallback;
   bool _isFallback = false;
+
+  /// First network failure (offline, timeout, ...) among the requests.
+  /// Once set, the next requests don't use the network anymore: they are served from the cache only, or fail with this same error.
+  /// So a slow server isn't waited for by every request.
+  Object? _networkError;
 
   void _record(DateTime storedAt, {required bool isFallback}) {
     final oldestUpdate = _oldestUpdate;
