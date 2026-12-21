@@ -411,7 +411,7 @@ class _StatusBanner extends StatelessWidget implements PreferredSizeWidget {
   _StatusBanner(MoviesShowTimes data) : _lines = [
     if (data.unavailableTheaters.isNotEmpty)
       if (data.unavailableTheaters.length == 1)
-        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.first.name}', null)
+        (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.first.name}', data.unavailableTheaters.first.name)    // The name may be truncated: the tooltip shows it entirely
       else
         (Icons.warning_amber_rounded, 'Séances indisponibles · ${data.unavailableTheaters.length} cinémas', data.unavailableTheaters.map((t) => t.name).join('\n')),
     if (data.isFallback)
