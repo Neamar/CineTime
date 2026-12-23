@@ -10,3 +10,4 @@ export 'scaling_header.dart';
 export 'smooth_star_rating.dart';
 export 'full_page_message.dart';
 export 'horizontal_scroll_fade.dart';
+export 'min_size_by.dart';

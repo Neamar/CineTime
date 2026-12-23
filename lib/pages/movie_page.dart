@@ -315,23 +315,15 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                       AppResources.spacerExtraTiny,
 
                                       // Reserve the width of the longest label, so the filters don't move when the count changes
-                                      Stack(
-                                        children: <Widget>[
-                                          Visibility(
-                                            visible: false,
-                                            maintainSize: true,
-                                            maintainAnimation: true,
-                                            maintainState: true,
-                                            child: Text(
-                                              _getPartialShowTimesCountLabel(widget.movieShowTimes.showTimesCount),
-                                              style: context.textTheme.bodySmall,
-                                            ),
-                                          ),
-                                          Text(
-                                            _getShowTimesCountLabel(filter),
-                                            style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
-                                          ),
-                                        ],
+                                      MinSizeBy(
+                                        minSizeWidget: Text(
+                                          _getPartialShowTimesCountLabel(widget.movieShowTimes.showTimesCount),
+                                          style: context.textTheme.bodySmall,
+                                        ),
+                                        child: Text(
+                                          _getShowTimesCountLabel(filter),
+                                          style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                                        ),
                                       ),
                                     ],
                                   ),
