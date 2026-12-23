@@ -318,8 +318,7 @@ class FranceApiClient extends ApiClient {
           return ShowTime(
             DateTime.parse(showTimeJson['startsAt']),
             spec: ShowTimeSpec(
-              audioVersion: audioVersion,
-              subtitles: subtitles,
+              version: ShowTimeVersion(audioVersion: audioVersion, subtitles: subtitles),
               technology: _parseTechnology(showTimeJson['experience'], showTimeJson['projection']),
             ),
             ticketingUrl: () {    // Needs to be in multiple steps to enforce [firstOrNull] extension static resolution
@@ -676,12 +675,12 @@ class FranceApiClient extends ApiClient {
   }
 
   @override
-  String showTimeAudioSubtitlesToDisplayString(ShowTimeSpec spec) {
-    String label = spec.audioVersion.code;
-    if (spec.subtitles.isNotEmpty) {
+  String showTimeVersionToDisplayString(ShowTimeVersion version) {
+    String label = version.audioVersion.code;
+    if (version.subtitles.isNotEmpty) {
       label += 'ST';
-      if (spec.subtitles.length > 1 || spec.subtitles.first != ShowSubtitles.french) {
-        reportError(UnimplementedError('ShowTimeSpec subtitles display not implemented for ${spec.subtitles}'), StackTrace.current);
+      if (version.subtitles.length > 1 || version.subtitles.first != ShowSubtitles.french) {
+        reportError(UnimplementedError('ShowTimeVersion subtitles display not implemented for ${version.subtitles}'), StackTrace.current);
       }
     }
     return label;

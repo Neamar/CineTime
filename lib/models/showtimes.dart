@@ -79,9 +79,9 @@ class MovieShowTimes {
     return options.toList(growable: false);
   } ();
 
-  /// [showTimesSpecOptions] grouped by audio version + subtitles (keys have no technology), order preserved.
-  late final Map<ShowTimeSpec, List<ShowTimeSpec>> showTimesSpecOptionsByAudioSubtitles =
-      showTimesSpecOptions.groupListsBy((spec) => spec.withoutTechnology);
+  /// [showTimesSpecOptions] grouped by version, order preserved.
+  late final Map<ShowTimeVersion, List<ShowTimeSpec>> showTimesSpecOptionsByVersion =
+      showTimesSpecOptions.groupListsBy((spec) => spec.version);
 
   /// Total number of showtimes across all theaters, whatever their spec.
   late final int showTimesCount = theatersShowTimes.map((tst) => tst.showTimes.length).sum;
@@ -203,9 +203,44 @@ class ShowTime {
 
 class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   const ShowTimeSpec({
+    required this.version,
+    this.technology,
+  });
+
+  /// Audio version + subtitles
+  final ShowTimeVersion version;
+
+  /// Technology, already formatted for display by the API client (`null` for a standard 2D projection).
+  /// Examples: 3D, IMAX, IMAX 3D, LaserUltra, 4DX 3D, ...
+  final String? technology;
+
+  @override
+  int compareTo(ShowTimeSpec other) {
+    // 1. Compare version
+    final versionComparison = version.compareTo(other.version);
+    if (versionComparison != 0) return versionComparison;
+
+    // 2. Compare technology
+    return (technology ?? '').compareTo(other.technology ?? '');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+          other is ShowTimeSpec &&
+              runtimeType == other.runtimeType &&
+              version == other.version &&
+              technology == other.technology;
+
+  @override
+  int get hashCode => version.hashCode ^ technology.hashCode;
+}
+
+/// Audio version + subtitles of a showtime (VO, VF, VOST, ...)
+class ShowTimeVersion implements Comparable<ShowTimeVersion> {
+  const ShowTimeVersion({
     required this.audioVersion,
     this.subtitles = const {},
-    this.technology,
   });
 
   // Audio version
@@ -214,27 +249,16 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   /// Subtitles
   final Set<ShowSubtitles> subtitles;
 
-  /// Technology, already formatted for display by the API client (`null` for a standard 2D projection).
-  /// Examples: 3D, IMAX, IMAX 3D, LaserUltra, 4DX 3D, ...
-  final String? technology;
-
-  /// This spec without its technology, to group specs by audio version + subtitles.
-  ShowTimeSpec get withoutTechnology => ShowTimeSpec(audioVersion: audioVersion, subtitles: subtitles);
-
   @override
-  int compareTo(ShowTimeSpec other) {
+  int compareTo(ShowTimeVersion other) {
     // 1. Compare audio version
     final audioVersionComparison = Enum.compareByIndex(audioVersion, other.audioVersion);
     if (audioVersionComparison != 0) return audioVersionComparison;
 
-    // 2. Compare subtitles by length (shorter first), then by content (so specs with different subtitles never compare equal)
+    // 2. Compare subtitles by length (shorter first), then by content (so versions with different subtitles never compare equal)
     final subtitleLengthComparison = subtitles.length.compareTo(other.subtitles.length);
     if (subtitleLengthComparison != 0) return subtitleLengthComparison;
-    final subtitleContentComparison = subtitles.map((s) => s.code).compareUnordered(other.subtitles.map((s) => s.code));
-    if (subtitleContentComparison != 0) return subtitleContentComparison;
-
-    // 3. Compare technology
-    return (technology ?? '').compareTo(other.technology ?? '');
+    return subtitles.map((s) => s.code).compareUnordered(other.subtitles.map((s) => s.code));
   }
 
   static const _setEquality = SetEquality();
@@ -242,14 +266,13 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-          other is ShowTimeSpec &&
+          other is ShowTimeVersion &&
               runtimeType == other.runtimeType &&
               audioVersion == other.audioVersion &&
-              _setEquality.equals(subtitles, other.subtitles) &&
-              technology == other.technology;
+              _setEquality.equals(subtitles, other.subtitles);
 
   @override
-  int get hashCode => audioVersion.hashCode ^ _setEquality.hash(subtitles) ^ technology.hashCode;
+  int get hashCode => audioVersion.hashCode ^ _setEquality.hash(subtitles);
 }
 
 enum ShowAudioVersion {

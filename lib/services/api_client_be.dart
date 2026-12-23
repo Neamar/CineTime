@@ -295,10 +295,10 @@ class BelgiumApiClient extends ApiClient {
 
   //#region Other
   @override
-  String showTimeAudioSubtitlesToDisplayString(ShowTimeSpec spec) {
-    String label = spec.audioVersion.code;
-    if (spec.subtitles.isNotEmpty) {
-      label += ' st ${spec.subtitles.map((s) => s.code).join('/')}';
+  String showTimeVersionToDisplayString(ShowTimeVersion version) {
+    String label = version.audioVersion.code;
+    if (version.subtitles.isNotEmpty) {
+      label += ' st ${version.subtitles.map((s) => s.code).join('/')}';
     }
     return label;
   }
@@ -547,8 +547,7 @@ class BelgiumApiClient extends ApiClient {
       }
 
       final spec = ShowTimeSpec(
-        audioVersion: audioVersion,
-        subtitles: subtitles,
+        version: ShowTimeVersion(audioVersion: audioVersion, subtitles: subtitles),
         technology: _formatTechnology(technologies),
       );
 

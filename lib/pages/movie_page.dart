@@ -327,7 +327,7 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                       alignment: Alignment.centerRight,
                                       child: IntrinsicWidth(
                                         child: _TagFilterSelector(
-                                          optionsByAudioSubtitles: widget.movieShowTimes.showTimesSpecOptionsByAudioSubtitles,
+                                          optionsByVersion: widget.movieShowTimes.showTimesSpecOptionsByVersion,
                                           selected: filter,
                                           onChanged: (value) {
                                             bloc.selectedSpec.add(value);
@@ -658,10 +658,10 @@ class SynopsisWidget extends StatelessWidget {
 }
 
 class _TagFilterSelector extends StatelessWidget {
-  const _TagFilterSelector({required this.optionsByAudioSubtitles, required this.selected, this.onChanged});
+  const _TagFilterSelector({required this.optionsByVersion, required this.selected, this.onChanged});
 
-  /// Available specs, grouped by audio version + subtitles (see [ShowTimeSpec.withoutTechnology])
-  final Map<ShowTimeSpec, List<ShowTimeSpec>> optionsByAudioSubtitles;
+  /// Available specs, grouped by version
+  final Map<ShowTimeVersion, List<ShowTimeSpec>> optionsByVersion;
   final ShowTimeSpec selected;
   final ValueChanged<ShowTimeSpec>? onChanged;
 
@@ -673,8 +673,7 @@ class _TagFilterSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedAudioSubtitles = selected.withoutTechnology;
-    final technologyOptions = optionsByAudioSubtitles[selectedAudioSubtitles]!;
+    final technologyOptions = optionsByVersion[selected.version]!;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -684,12 +683,12 @@ class _TagFilterSelector extends StatelessWidget {
         // Audio + subtitles
         _buildToggleRow(
           context,
-          values: optionsByAudioSubtitles.keys.toList(growable: false),
-          selected: selectedAudioSubtitles,
-          labelOf: AppService.api.showTimeAudioSubtitlesToDisplayString,
-          onSelected: (audioSubtitles) {
+          values: optionsByVersion.keys.toList(growable: false),
+          selected: selected.version,
+          labelOf: AppService.api.showTimeVersionToDisplayString,
+          onSelected: (version) {
             // Keep the current technology if available, otherwise fallback to the first one
-            final specs = optionsByAudioSubtitles[audioSubtitles]!;
+            final specs = optionsByVersion[version]!;
             _select(specs.firstWhereOrNull((spec) => spec.technology == selected.technology) ?? specs.first);
           },
         ),
