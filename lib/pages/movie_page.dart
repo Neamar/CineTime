@@ -361,7 +361,8 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                               return TheaterShowTimesWidget(
                                 theaterName: theaterShowTimes.theater.name,
                                 showTimes: theaterShowTimes.formattedShowTimes,
-                                scrollController: bloc.theaterShowTimesScrollControllers[theaterShowTimes.theater]!,
+                                markSpecialShowTimes: widget.movieShowTimes.mixesTechnologies(filter),
+                                scrollController:bloc.theaterShowTimesScrollControllers[theaterShowTimes.theater]!,
                                 onShowtimePressed: (showtime) => ShowtimeDialog.open(
                                   context: context,
                                   movie: widget.movieShowTimes.movie,
@@ -704,7 +705,9 @@ class _ShowTimeFilterSelector extends StatelessWidget {
             options: technologies,
             selected: selected.technology,
             labelOf: (technology) => technology,
-            isAvailable: (technology) => movieShowTimes.hasShowTimes(ShowTimeFilter(version: selected.version, technology: technology)),
+            // Legend of the star shown on special showtimes
+            isMarked: movieShowTimes.mixesTechnologies(selected) ? (technology) => technology != ShowTimeSpec.standardTechnologyLabel : null,
+            isAvailable:(technology) => movieShowTimes.hasShowTimes(ShowTimeFilter(version: selected.version, technology: technology)),
             onSelected:(technology) => onChanged?.call(ShowTimeFilter(version: selected.version, technology: technology)),
           ),
         ],
@@ -715,7 +718,15 @@ class _ShowTimeFilterSelector extends StatelessWidget {
 
   /// Row of [options], preceded by an "all" one (`null`) if there is a choice to make.
   /// Options that are not [isAvailable] are greyed out, but can still be selected.
-  Widget _buildToggleRow<T extends Object>(BuildContext context, {required List<T> options, required T? selected, required String Function(T) labelOf, required bool Function(T) isAvailable, required ValueChanged<T?> onSelected}) {
+  Widget _buildToggleRow<T extends Object>(
+    BuildContext context, {
+    required List<T> options,
+    required T? selected,
+    required String Function(T) labelOf,
+    required bool Function(T) isAvailable,
+    required ValueChanged<T?> onSelected,
+    bool Function(T)? isMarked,
+  }) {
     final values = <T?>[if (options.length > 1) null, ...options];
     final shownAsSelected = selected ?? options.singleOrNull;   // A single option is always the selected one
 
@@ -736,12 +747,13 @@ class _ShowTimeFilterSelector extends StatelessWidget {
           children: values.map((value) {
             // The selected option is never greyed out, as it would look disabled
             final isGreyedOut = value != null && value != shownAsSelected && !isAvailable(value);
+            final label = Text(
+              value == null ? allLabel : labelOf(value),
+              style: isGreyedOut ? TextStyle(color: context.colorScheme.onSurface.withValues(alpha: 0.38)) : null,
+            );
             return Padding(
               padding: const EdgeInsets.all(5),
-              child: Text(
-                value == null ? allLabel : labelOf(value),
-                style: isGreyedOut ? TextStyle(color: context.colorScheme.onSurface.withValues(alpha: 0.38)) : null,
-              ),
+              child: value != null && (isMarked?.call(value) ?? false) ? _SpecialMarker(isDimmed: isGreyedOut, child: label) : label,
             );
           }).toList(growable: false),
         ),
@@ -755,12 +767,14 @@ class TheaterShowTimesWidget extends StatelessWidget {
     super.key,
     required this.theaterName,
     required this.showTimes,
+    required this.markSpecialShowTimes,
     required this.scrollController,
     this.onShowtimePressed,
   });
 
   final String theaterName;
   final List<DayShowTimes> showTimes;
+  final bool markSpecialShowTimes;
   final ScrollController scrollController;
   final ValueChanged<ShowTime>? onShowtimePressed;
 
@@ -820,6 +834,7 @@ class TheaterShowTimesWidget extends StatelessWidget {
                         isEven: index.isEven,
                         width: textWidth,
                         timeStyle: timeStyle,
+                        markSpecialShowTimes: markSpecialShowTimes,
                         onPressed: onShowtimePressed,
                       );
                     }).toList()..insertBetween(AppResources.spacerTiny),
@@ -840,6 +855,7 @@ class _DayShowTimes extends StatelessWidget {
     required this.showtimes,
     required this.isEven,
     required this.width,
+    required this.markSpecialShowTimes,
     this.timeStyle,
     this.onPressed,
   });
@@ -848,6 +864,7 @@ class _DayShowTimes extends StatelessWidget {
   final List<ShowTime?> showtimes;
   final bool isEven;
   final double width;
+  final bool markSpecialShowTimes;
   final TextStyle? timeStyle;
   final ValueChanged<ShowTime>? onPressed;
 
@@ -893,13 +910,41 @@ class _DayShowTimes extends StatelessWidget {
               if (formattedShowtime == null) return text;
               return InkWell(
                 onTap: onPressed != null ? () => onPressed!(showtime!) : null,
-                child: text,
+                child: markSpecialShowTimes && showtime!.spec.isSpecial ? _SpecialMarker(child: text) : text,
               );
             }).toList()..insertBetween(AppResources.spacerExtraTiny),
 
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Overlays a small star on the top right corner of [child], without changing its size.
+class _SpecialMarker extends StatelessWidget {
+  const _SpecialMarker({required this.child, this.isDimmed = false});
+
+  final Widget child;
+  final bool isDimmed;
+
+  static const _color = Color(0xFF7F77DD);
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,   // The star overflows [child]
+      children: <Widget>[
+        child,
+        Positioned(
+          top: -6,
+          right: -5,
+          child: Text(
+            '✦',
+            style: TextStyle(fontSize: 9, color: isDimmed ? _color.withValues(alpha: 0.38) : _color),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -93,6 +93,9 @@ class MovieShowTimes {
   /// Whether at least one showtime matches [filter].
   bool hasShowTimes(ShowTimeFilter filter) => showTimesSpecOptions.any(filter.matches);
 
+  /// Whether [filter] mixes several technologies, so special ones need to be told apart.
+  bool mixesTechnologies(ShowTimeFilter filter) => filter.technology == null && technologies.length > 1;
+
   /// Total number of showtimes across all theaters, whatever their spec.
   late final int showTimesCount = theatersShowTimes.map((tst) => tst.showTimes.length).sum;
 
@@ -257,6 +260,9 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
 
   /// [technology], with a label for a standard projection too.
   String get technologyLabel => technology ?? standardTechnologyLabel;
+
+  /// Whether this is not a standard projection.
+  bool get isSpecial => technology != null;
 
   @override
   int compareTo(ShowTimeSpec other) {
