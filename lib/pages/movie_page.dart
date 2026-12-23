@@ -332,8 +332,8 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                           onChanged: (value) {
                                             bloc.selectedSpec.add(value);
                                             AnalyticsService.countEvent('movie_spec_changed', {
-                                              'value': value.toString(),
-                                              'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map((s) => s.toString()).join(','),
+                                              'value': AppService.api.showTimeSpecToDisplayString(value),
+                                              'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
                                             });
                                           },
                                         ),
@@ -898,7 +898,7 @@ class MoviePageBloc with Disposable {
       'movieTitle': movieShowTimes.movie.title,
       'theaterCount': movieShowTimes.theatersShowTimes.length,
       'theatersId': movieShowTimes.theatersShowTimes.map((tst) => tst.theater).toIdListString(),
-      'availableSpec': movieShowTimes.showTimesSpecOptions.map((s) => s.toString()).join(','),
+      'availableSpec': movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
     });
   }
 
