@@ -753,7 +753,7 @@ class _ShowTimeFilterSelector extends StatelessWidget {
             );
             return Padding(
               padding: const EdgeInsets.all(5),
-              child: value != null && (isMarked?.call(value) ?? false) ? _SpecialMarker(isDimmed: isGreyedOut, child: label) : label,
+              child: value != null && (isMarked?.call(value) ?? false) ? SpecialMarker(isDimmed: isGreyedOut, child: label) : label,
             );
           }).toList(growable: false),
         ),
@@ -910,7 +910,7 @@ class _DayShowTimes extends StatelessWidget {
               if (formattedShowtime == null) return text;
               return InkWell(
                 onTap: onPressed != null ? () => onPressed!(showtime!) : null,
-                child: markSpecialShowTimes && showtime!.spec.isSpecial ? _SpecialMarker(child: text) : text,
+                child: markSpecialShowTimes && showtime!.spec.isSpecial ? SpecialMarker(child: text) : text,
               );
             }).toList()..insertBetween(AppResources.spacerExtraTiny),
 
@@ -920,35 +920,6 @@ class _DayShowTimes extends StatelessWidget {
     );
   }
 }
-
-/// Overlays a small star on the top right corner of [child], without changing its size.
-class _SpecialMarker extends StatelessWidget {
-  const _SpecialMarker({required this.child, this.isDimmed = false});
-
-  final Widget child;
-  final bool isDimmed;
-
-  static const _color = Color(0xFF7F77DD);
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,   // The star overflows [child]
-      children: <Widget>[
-        child,
-        Positioned(
-          top: -6,
-          right: -5,
-          child: Text(
-            '✦',
-            style: TextStyle(fontSize: 9, color: isDimmed ? _color.withValues(alpha: 0.38) : _color),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 
 class MoviePageBloc with Disposable {
   MoviePageBloc(this.movieShowTimes) :
