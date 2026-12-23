@@ -79,15 +79,25 @@ class MovieShowTimes {
     return options.toList(growable: false);
   } ();
 
-  /// [showTimesSpecOptions] grouped by version, order preserved.
-  late final Map<ShowTimeVersion, List<ShowTimeSpec>> showTimesSpecOptionsByVersion =
-      showTimesSpecOptions.groupListsBy((spec) => spec.version);
+  /// Versions of all showtimes, sorted.
+  late final List<ShowTimeVersion> versions = showTimesSpecOptions.map((spec) => spec.version).toSet().toList(growable: false);
+
+  /// Technology labels of all showtimes, standard first.
+  late final List<String> technologies = showTimesSpecOptions
+      .map((spec) => spec.technology)
+      .toSet()
+      .sortedBy((technology) => technology ?? '')
+      .map((technology) => technology ?? ShowTimeSpec.standardTechnologyLabel)
+      .toList(growable: false);
+
+  /// Whether at least one showtime matches [filter].
+  bool hasShowTimes(ShowTimeFilter filter) => showTimesSpecOptions.any(filter.matches);
 
   /// Total number of showtimes across all theaters, whatever their spec.
   late final int showTimesCount = theatersShowTimes.map((tst) => tst.showTimes.length).sum;
 
-  /// Number of showtimes across all theaters matching [spec].
-  int getFilteredShowTimesCount(ShowTimeSpec spec) => theatersShowTimes.map((tst) => tst.getFilteredShowTimes(spec).length).sum;
+  /// Number of showtimes across all theaters matching [filter].
+  int getFilteredShowTimesCount(ShowTimeFilter filter) => theatersShowTimes.map((tst) => tst.getFilteredShowTimes(filter).length).sum;
 
   /// The earliest upcoming showtime date across all theaters.
   late final DateTime? nextShowDate = theatersShowTimes
@@ -119,11 +129,11 @@ class TheaterShowTimes {
 
 
   /// Simple cache for [getFilteredShowTimes]
-  final _filteredShowTimes = <ShowTimeSpec, List<ShowTime>>{};
+  final _filteredShowTimes = <ShowTimeFilter, List<ShowTime>>{};
 
-  /// Return showtimes filtered by [spec].
-  /// Memoized in memory per [spec].
-  List<ShowTime> getFilteredShowTimes(ShowTimeSpec spec) => _filteredShowTimes.putIfAbsent(spec, () => showTimes.where((st) => st.spec == spec).toList(growable: false));
+  /// Return showtimes matching [filter].
+  /// Memoized in memory per [filter].
+  List<ShowTime> getFilteredShowTimes(ShowTimeFilter filter) => _filteredShowTimes.putIfAbsent(filter, () => showTimes.where((st) => filter.matches(st.spec)).toList(growable: false));
 
 
   /// All dates with at least a show, without duplicates, sorted.
@@ -131,11 +141,11 @@ class TheaterShowTimes {
 
 
   /// Simple cache for [getFilteredDayWithShow]
-  final _filteredDayWithShow = <ShowTimeSpec, SplayTreeSet<Date>>{};
+  final _filteredDayWithShow = <ShowTimeFilter, SplayTreeSet<Date>>{};
 
-  /// All dates with at least a show, filtered by [spec], without duplicates, sorted.
-  /// Memoized in memory per [spec].
-  SplayTreeSet<Date> getFilteredDayWithShow(ShowTimeSpec spec) => _filteredDayWithShow.putIfAbsent(spec, () => getFilteredShowTimes(spec).daysWithShow);
+  /// All dates with at least a show matching [filter], without duplicates, sorted.
+  /// Memoized in memory per [filter].
+  SplayTreeSet<Date> getFilteredDayWithShow(ShowTimeFilter filter) => _filteredDayWithShow.putIfAbsent(filter, () => getFilteredShowTimes(filter).daysWithShow);
 
 
   /// Return a short summary of the next showtimes
@@ -201,11 +211,42 @@ class ShowTime {
   final String? ticketingUrl;
 }
 
+/// Showtimes selection criteria, `null` meaning all.
+class ShowTimeFilter {
+  const ShowTimeFilter({
+    this.version,
+    this.technology,
+  });
+
+  /// Audio version + subtitles
+  final ShowTimeVersion? version;
+
+  /// Technology label, see [ShowTimeSpec.technologyLabel]
+  final String? technology;
+
+  bool matches(ShowTimeSpec spec) =>
+      (version == null || spec.version == version) &&
+      (technology == null || spec.technologyLabel == technology);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+          other is ShowTimeFilter &&
+              runtimeType == other.runtimeType &&
+              version == other.version &&
+              technology == other.technology;
+
+  @override
+  int get hashCode => Object.hash(version, technology);
+}
+
 class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   const ShowTimeSpec({
     required this.version,
     this.technology,
   });
+
+  static const standardTechnologyLabel = '2D';
 
   /// Audio version + subtitles
   final ShowTimeVersion version;
@@ -213,6 +254,9 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   /// Technology, already formatted for display by the API client (`null` for a standard 2D projection).
   /// Examples: 3D, IMAX, IMAX 3D, LaserUltra, 4DX 3D, ...
   final String? technology;
+
+  /// [technology], with a label for a standard projection too.
+  String get technologyLabel => technology ?? standardTechnologyLabel;
 
   @override
   int compareTo(ShowTimeSpec other) {
