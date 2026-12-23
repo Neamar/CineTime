@@ -23,7 +23,9 @@ class TextWithLabel extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: context.textTheme.bodySmall,
+          style: context.textTheme.bodySmall?.copyWith(
+            color: context.colorScheme.onSurface.withValues(alpha: 0.65),
+          ),
         ),
         AppResources.spacerTiny,
         Flexible(

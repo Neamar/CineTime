@@ -157,6 +157,18 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                         movie.title,
                                         style: context.textTheme.titleLarge,
                                       ),
+                                      // Genres
+                                      FetchBuilder<String?>(
+                                        task: () => movie.genres ?? bloc.getMovieInfo().then((info) => info.genres),
+                                        config: FetcherConfig.silent(fadeSize: true),
+                                        builder: (context, genres) {
+                                          if (genres == null) return const SizedBox(height: 0);
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 2),
+                                            child: Text(genres),
+                                          );
+                                        },
+                                      ),
                                       if (movie.originalTitle != null)
                                         TextWithLabel(
                                           label: 'Original',
@@ -177,18 +189,6 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                           label: 'Avec',
                                           text: movie.actors!,
                                         ),
-                                      // Genres
-                                      FetchBuilder<String?>(
-                                        task: () => movie.genres ?? bloc.getMovieInfo().then((info) => info.genres),
-                                        config: FetcherConfig.silent(fadeSize: true),
-                                        builder: (context, genres) {
-                                          if (genres == null) return const SizedBox(height: 0);
-                                          return TextWithLabel(
-                                            label: 'Genres',
-                                            text: genres,
-                                          );
-                                        },
-                                      ),
                                       if (movie.languages != null)
                                         TextWithLabel(
                                           label: 'Langues',
@@ -215,7 +215,7 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                             ),
                                         ],
                                       ),
-                                    ],
+                                    ]..insertBetween(AppResources.spacerExtraTiny),
                                   ),
                                 ),
                               ],
