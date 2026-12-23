@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/pages/_pages.dart';
@@ -963,32 +964,42 @@ class MoviePageBloc with Disposable {
 class FormattedTheaterShowTimes {
   FormattedTheaterShowTimes(this.theater, List<ShowTime> showTimes, Set<Date> datesWithShow) {
     formattedShowTimes = () {
-      // List all different times
-      final timesRef = SplayTreeSet.of(showTimes.map((st) => st.dateTime.toTime));
+      // Organise showtimes per day, then per time (several showtimes may share the same time, e.g. in different rooms)
+      final showTimesMap = SplayTreeMap<Date, Map<Time, List<ShowTime>>>();
 
-      // Build a map of <time reference, index>
-      final timesRefMap = Map.fromIterables(timesRef, List.generate(timesRef.length, (index) => index));
+      // All different times, with the number of rows each one needs (max showtimes sharing this time on a same day)
+      final rowCounts = SplayTreeMap<Time, int>();
 
-      // Organise showtimes per day
-      final showTimesMap = SplayTreeMap<Date, DayShowTimes>();
       for (final showTime in showTimes) {
-        final date = showTime.dateTime.toDate;
         final time = showTime.dateTime.toTime;
-
-        // Get day list or create it
-        final dayShowTimes = showTimesMap.putIfAbsent(date, () => DayShowTimes(date, List.filled(timesRef.length, null, growable: false)));
-
-        // Set showTime at right index
-        dayShowTimes.showTimes[timesRefMap[time]!] = showTime;
+        final dayShowTimes = showTimesMap.putIfAbsent(showTime.dateTime.toDate, () => {});
+        final sameTimeShowTimes = dayShowTimes.putIfAbsent(time, () => [])..add(showTime);
+        rowCounts[time] = max(rowCounts[time] ?? 0, sameTimeShowTimes.length);
       }
 
       // Add remaining empty dates (without show), so that all theaters have the same dates for visual alignment
       for (final date in datesWithShow) {
-        showTimesMap.putIfAbsent(date, () => DayShowTimes(date, List.empty()));
+        showTimesMap.putIfAbsent(date, () => {});
       }
 
-      // Return value
-      return showTimesMap.values.toList(growable: false);
+      // Build the rows of each day, so that a given time is on the same rows for all days
+      final days = <DayShowTimes>[];
+      for (final MapEntry(key: date, value: dayShowTimes) in showTimesMap.entries) {
+        final rows = <ShowTime?>[];
+        if (dayShowTimes.isNotEmpty) {    // A day without show stays empty
+          for (final MapEntry(key: time, value: rowCount) in rowCounts.entries) {
+            final sameTimeShowTimes = dayShowTimes[time] ?? const [];
+
+            // Add the showtimes of this day at this time (may be none)
+            rows.addAll(sameTimeShowTimes);
+
+            // Fill the remaining rows with empty cells, to align with other days that may have more showtimes at this time
+            rows.addAll(List.filled(rowCount - sameTimeShowTimes.length, null));
+          }
+        }
+        days.add(DayShowTimes(date, rows));
+      }
+      return days;
     } ();
   }
 
