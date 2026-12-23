@@ -79,7 +79,7 @@ class MovieShowTimes {
     return options.toList(growable: false);
   } ();
 
-  /// Versions of all showtimes, sorted.
+  /// Versions of all showtimes, sorted (order kept from [showTimesSpecOptions]).
   late final List<ShowTimeVersion> versions = showTimesSpecOptions.map((spec) => spec.version).toSet().toList(growable: false);
 
   /// Technology labels of all showtimes, standard first.

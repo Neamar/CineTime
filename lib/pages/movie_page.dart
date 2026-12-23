@@ -313,9 +313,25 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                         style: context.textTheme.headlineSmall,
                                       ),
                                       AppResources.spacerExtraTiny,
-                                      Text(
-                                        _getShowTimesCountLabel(filter),
-                                        style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+
+                                      // Reserve the width of the longest label, so the filters don't move when the count changes
+                                      Stack(
+                                        children: <Widget>[
+                                          Visibility(
+                                            visible: false,
+                                            maintainSize: true,
+                                            maintainAnimation: true,
+                                            maintainState: true,
+                                            child: Text(
+                                              _getPartialShowTimesCountLabel(widget.movieShowTimes.showTimesCount),
+                                              style: context.textTheme.bodySmall,
+                                            ),
+                                          ),
+                                          Text(
+                                            _getShowTimesCountLabel(filter),
+                                            style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -326,15 +342,15 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                     child: Align(
                                       alignment: Alignment.centerRight,
                                       child: IntrinsicWidth(
-                                        child: _TagFilterSelector(
+                                        child: _ShowTimeFilterSelector(
                                           movieShowTimes: widget.movieShowTimes,
                                           selected: filter,
                                           onChanged: (value) {
                                             bloc.selectedFilter.add(value);
                                             final version = value.version;
                                             AnalyticsService.countEvent('movie_spec_changed', {
-                                              'version': version == null ? _TagFilterSelector.allLabel : AppService.api.showTimeVersionToDisplayString(version),
-                                              'technology': value.technology ?? _TagFilterSelector.allLabel,
+                                              'version': version == null ? _ShowTimeFilterSelector.allLabel : AppService.api.showTimeVersionToDisplayString(version),
+                                              'technology': value.technology ?? _ShowTimeFilterSelector.allLabel,
                                               'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
                                             });
                                           },
@@ -381,8 +397,10 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
   String _getShowTimesCountLabel(ShowTimeFilter filter) {
     final total = widget.movieShowTimes.showTimesCount;
     final filtered = widget.movieShowTimes.getFilteredShowTimesCount(filter);
-    return filtered == total ? 'séance'.plural(total) : '${'séance'.plural(filtered)} sur $total';
+    return filtered == total ? 'séance'.plural(total) : _getPartialShowTimesCountLabel(filtered);
   }
+
+  String _getPartialShowTimesCountLabel(int filtered) => '${'séance'.plural(filtered)} sur ${widget.movieShowTimes.showTimesCount}';
 
   void _openPoster() => navigateTo(context, (_) => PosterPage(widget.movieShowTimes.movie.poster!));
 
@@ -658,8 +676,8 @@ class SynopsisWidget extends StatelessWidget {
   }
 }
 
-class _TagFilterSelector extends StatelessWidget {
-  const _TagFilterSelector({required this.movieShowTimes, required this.selected, this.onChanged});
+class _ShowTimeFilterSelector extends StatelessWidget {
+  const _ShowTimeFilterSelector({required this.movieShowTimes, required this.selected, this.onChanged});
 
   final MovieShowTimes movieShowTimes;
   final ShowTimeFilter selected;
