@@ -239,12 +239,12 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
 /// Audio version + subtitles of a showtime (VO, VF, VOST, ...)
 class ShowTimeVersion implements Comparable<ShowTimeVersion> {
   const ShowTimeVersion({
-    required this.audioVersion,
+    required this.audio,
     this.subtitles = const {},
   });
 
   // Audio version
-  final ShowAudioVersion audioVersion;
+  final ShowAudioVersion audio;
 
   /// Subtitles
   final Set<ShowSubtitles> subtitles;
@@ -252,8 +252,8 @@ class ShowTimeVersion implements Comparable<ShowTimeVersion> {
   @override
   int compareTo(ShowTimeVersion other) {
     // 1. Compare audio version
-    final audioVersionComparison = Enum.compareByIndex(audioVersion, other.audioVersion);
-    if (audioVersionComparison != 0) return audioVersionComparison;
+    final audioComparison = Enum.compareByIndex(audio, other.audio);
+    if (audioComparison != 0) return audioComparison;
 
     // 2. Compare subtitles by length (shorter first), then by content (so versions with different subtitles never compare equal)
     final subtitleLengthComparison = subtitles.length.compareTo(other.subtitles.length);
@@ -268,11 +268,11 @@ class ShowTimeVersion implements Comparable<ShowTimeVersion> {
       identical(this, other) ||
           other is ShowTimeVersion &&
               runtimeType == other.runtimeType &&
-              audioVersion == other.audioVersion &&
+              audio == other.audio &&
               _setEquality.equals(subtitles, other.subtitles);
 
   @override
-  int get hashCode => audioVersion.hashCode ^ _setEquality.hash(subtitles);
+  int get hashCode => audio.hashCode ^ _setEquality.hash(subtitles);
 }
 
 enum ShowAudioVersion {
