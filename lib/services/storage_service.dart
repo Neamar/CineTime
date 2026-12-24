@@ -47,6 +47,30 @@ class StorageService {
   static MovieSortType? get movieSorting => MovieSortType.values.firstWhereOrNull((e) => e.name == _storage.getString(_movieSortingKey));
   //#endregion
 
+  //#region Showtimes filters
+  // Nothing is stored when there is no filter.
+
+  static const _versionFilterKey = 'showTimesVersionFilter';
+  static Future<void> saveVersionFilter(ShowTimeVersion? version) => _saveStringOrRemove(_versionFilterKey, version == null ? null : json.encode(version));
+  static ShowTimeVersion? get versionFilter {
+    final versionString = _storage.getString(_versionFilterKey);
+    if (versionString == null) return null;
+    try {
+      return ShowTimeVersion.fromJson(json.decode(versionString));
+    } catch(e, s) {
+      reportError(e, s);
+      return null;
+    }
+  }
+
+  /// Technology label
+  static const _technologyFilterKey = 'showTimesTechnologyFilter';
+  static Future<void> saveTechnologyFilter(String? label) => _saveStringOrRemove(_technologyFilterKey, label);
+  static String? get technologyFilter => _storage.getString(_technologyFilterKey);
+
+  static Future<void> _saveStringOrRemove(String key, String? value) => value == null ? _storage.remove(key) : _storage.setString(key, value);
+  //#endregion
+
   //#region Theaters
   // Each list is stored as a whole (theaters data included) in a single key, so a change is a single write.
   static const _selectedTheatersKey = 'selectedTheaterList';

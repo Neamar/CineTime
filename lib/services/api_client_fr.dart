@@ -292,25 +292,25 @@ class FranceApiClient extends ApiClient {
           final rawDiffusionVersion = showTimeJson['diffusionVersion'] as String?;
           final tags = (showTimeJson['tags'] as JsonList?)?.whereType<String>() ?? const <String>[];   // Defensive: null entries were seen in other lists (experiences, projections), not (yet) in tags
           final isOriginal = rawDiffusionVersion == 'ORIGINAL' || (rawDiffusionVersion == 'DUBBED' && tags.contains(_showtimeOriginalVersionTag));
-          ShowAudioVersion audioVersion;
+          ShowAudioVersion audio;
           final subtitles = <ShowSubtitles>{};
 
           // 1. Version in french (LOCAL = french movie in its original language, DUBBED = foreign movie with french voice, or french movie for some theaters)
           // Not subtitled by default: a theater showing it with subtitles (e.g. for deaf people) announces it with a tag.
           if (!isOriginal && (rawDiffusionVersion == 'LOCAL' || rawDiffusionVersion == 'DUBBED')) {
-            audioVersion = ShowAudioVersion.french;
+            audio = ShowAudioVersion.french;
             if (tags.any(_showtimeSubtitlesTags.contains)) subtitles.add(ShowSubtitles.french);
           }
 
           // 2. Original version: subtitles are assumed, even without tag (usual case in France).
           else if (isOriginal) {
-            audioVersion = ShowAudioVersion.original;
+            audio = ShowAudioVersion.original;
             subtitles.add(ShowSubtitles.french);
           }
 
           // Other cases
           else {
-            audioVersion = ShowAudioVersion.original;
+            audio = ShowAudioVersion.original;
             reportError(UnimplementedError('Unknown diffusionVersion "$rawDiffusionVersion" for showtime at ${showTimeJson['startsAt']}'), StackTrace.current);
           }
 
@@ -318,8 +318,7 @@ class FranceApiClient extends ApiClient {
           return ShowTime(
             DateTime.parse(showTimeJson['startsAt']),
             spec: ShowTimeSpec(
-              audioVersion: audioVersion,
-              subtitles: subtitles,
+              version: ShowTimeVersion(audio: audio, subtitles: subtitles),
               technology: _parseTechnology(showTimeJson['experience'], showTimeJson['projection']),
             ),
             ticketingUrl: () {    // Needs to be in multiple steps to enforce [firstOrNull] extension static resolution
@@ -676,12 +675,12 @@ class FranceApiClient extends ApiClient {
   }
 
   @override
-  String showTimeAudioSubtitlesToDisplayString(ShowTimeSpec spec) {
-    String label = spec.audioVersion.code;
-    if (spec.subtitles.isNotEmpty) {
+  String showTimeVersionToDisplayString(ShowTimeVersion version) {
+    String label = version.audio.code;
+    if (version.subtitles.isNotEmpty) {
       label += 'ST';
-      if (spec.subtitles.length > 1 || spec.subtitles.first != ShowSubtitles.french) {
-        reportError(UnimplementedError('ShowTimeSpec subtitles display not implemented for ${spec.subtitles}'), StackTrace.current);
+      if (version.subtitles.length > 1 || version.subtitles.first != ShowSubtitles.french) {
+        reportError(UnimplementedError('ShowTimeVersion subtitles display not implemented for ${version.subtitles}'), StackTrace.current);
       }
     }
     return label;

@@ -33,7 +33,7 @@ abstract class ApiClient {
   String movieUsersRatingUrl(String movieId);
   String moviePressRatingUrl(String movieId);
 
-  String showTimeAudioSubtitlesToDisplayString(ShowTimeSpec spec);
+  String showTimeVersionToDisplayString(ShowTimeVersion version);
 
   /// Lines describing [certificate] (age rating, then warnings if any), worded as the source does (e.g. legal ban or recommendation).
   List<String> certificateToDisplayLines(Certificate certificate);
@@ -69,7 +69,7 @@ abstract class ApiClient {
 
   /// Full display label of a spec (audio + subtitles + technology), cached since it's used in build methods.
   String showTimeSpecToDisplayString(ShowTimeSpec spec) => _specDisplayCache.putIfAbsent(spec, () {
-    String label = showTimeAudioSubtitlesToDisplayString(spec);
+    String label = showTimeVersionToDisplayString(spec.version);
     if (spec.technology != null) {
       label += ' ${spec.technology}';
     }

@@ -1,10 +1,12 @@
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:cinetime/models/_models.dart';
 import 'package:cinetime/pages/_pages.dart';
 import 'package:cinetime/resources/_resources.dart';
 import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/app_service.dart';
+import 'package:cinetime/services/storage_service.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/dialogs/showtime_dialog.dart';
@@ -288,8 +290,8 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
 
                   // Show times
                   AppResources.spacerMedium,
-                  DataStreamBuilder<ShowTimeSpec>(
-                    stream: bloc.selectedSpec,
+                  DataStreamBuilder<ShowTimeFilter>(
+                    stream: bloc.selectedFilter,
                     builder: (context, filter) {
                       return Material(
                         color: context.colorScheme.surfaceContainerLow,
@@ -312,9 +314,17 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                         style: context.textTheme.headlineSmall,
                                       ),
                                       AppResources.spacerExtraTiny,
-                                      Text(
-                                        _getShowTimesCountLabel(filter),
-                                        style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+
+                                      // Reserve the width of the longest label, so the filters don't move when the count changes
+                                      MinSizeBy(
+                                        minSizeWidget: Text(
+                                          _getPartialShowTimesCountLabel(widget.movieShowTimes.showTimesCount),
+                                          style: context.textTheme.bodySmall,
+                                        ),
+                                        child: Text(
+                                          _getShowTimesCountLabel(filter),
+                                          style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -325,16 +335,10 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                     child: Align(
                                       alignment: Alignment.centerRight,
                                       child: IntrinsicWidth(
-                                        child: _TagFilterSelector(
-                                          optionsByAudioSubtitles: widget.movieShowTimes.showTimesSpecOptionsByAudioSubtitles,
+                                        child: _ShowTimeFilterSelector(
+                                          movieShowTimes: widget.movieShowTimes,
                                           selected: filter,
-                                          onChanged: (value) {
-                                            bloc.selectedSpec.add(value);
-                                            AnalyticsService.countEvent('movie_spec_changed', {
-                                              'value': value.toString(),
-                                              'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map((s) => s.toString()).join(','),
-                                            });
-                                          },
+                                          onChanged: bloc.selectFilter,
                                         ),
                                       ),
                                     ),
@@ -350,8 +354,8 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                               return TheaterShowTimesWidget(
                                 theaterName: theaterShowTimes.theater.name,
                                 showTimes: theaterShowTimes.formattedShowTimes,
-                                filterName: AppService.api.showTimeSpecToDisplayString(filter),
-                                scrollController: bloc.theaterShowTimesScrollControllers[theaterShowTimes.theater]!,
+                                markSpecialShowTimes: widget.movieShowTimes.mixesTechnologies(filter),
+                                scrollController:bloc.theaterShowTimesScrollControllers[theaterShowTimes.theater]!,
                                 onShowtimePressed: (showtime) => ShowtimeDialog.open(
                                   context: context,
                                   movie: widget.movieShowTimes.movie,
@@ -376,11 +380,13 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
   }
 
   /// Examples: '36 séances sur 46', '46 séances', '1 séance'
-  String _getShowTimesCountLabel(ShowTimeSpec filter) {
+  String _getShowTimesCountLabel(ShowTimeFilter filter) {
     final total = widget.movieShowTimes.showTimesCount;
     final filtered = widget.movieShowTimes.getFilteredShowTimesCount(filter);
-    return filtered == total ? 'séance'.plural(total) : '${'séance'.plural(filtered)} sur $total';
+    return filtered == total ? 'séance'.plural(total) : _getPartialShowTimesCountLabel(filtered);
   }
+
+  String _getPartialShowTimesCountLabel(int filtered) => '${'séance'.plural(filtered)} sur ${widget.movieShowTimes.showTimesCount}';
 
   void _openPoster() => navigateTo(context, (_) => PosterPage(widget.movieShowTimes.movie.poster!));
 
@@ -656,24 +662,18 @@ class SynopsisWidget extends StatelessWidget {
   }
 }
 
-class _TagFilterSelector extends StatelessWidget {
-  const _TagFilterSelector({required this.optionsByAudioSubtitles, required this.selected, this.onChanged});
+class _ShowTimeFilterSelector extends StatelessWidget {
+  const _ShowTimeFilterSelector({required this.movieShowTimes, required this.selected, this.onChanged});
 
-  /// Available specs, grouped by audio version + subtitles (see [ShowTimeSpec.withoutTechnology])
-  final Map<ShowTimeSpec, List<ShowTimeSpec>> optionsByAudioSubtitles;
-  final ShowTimeSpec selected;
-  final ValueChanged<ShowTimeSpec>? onChanged;
+  final MovieShowTimes movieShowTimes;
+  final ShowTimeFilter selected;
+  final ValueChanged<ShowTimeFilter>? onChanged;
 
-  static const _defaultTechnologyLabel = '2D';
-
-  void _select(ShowTimeSpec spec) {
-    if (spec != selected) onChanged?.call(spec);
-  }
+  static const allLabel = 'Tous';
 
   @override
   Widget build(BuildContext context) {
-    final selectedAudioSubtitles = selected.withoutTechnology;
-    final technologyOptions = optionsByAudioSubtitles[selectedAudioSubtitles]!;
+    final technologies = movieShowTimes.technologies;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -683,25 +683,25 @@ class _TagFilterSelector extends StatelessWidget {
         // Audio + subtitles
         _buildToggleRow(
           context,
-          values: optionsByAudioSubtitles.keys.toList(growable: false),
-          selected: selectedAudioSubtitles,
-          labelOf: AppService.api.showTimeAudioSubtitlesToDisplayString,
-          onSelected: (audioSubtitles) {
-            // Keep the current technology if available, otherwise fallback to the first one
-            final specs = optionsByAudioSubtitles[audioSubtitles]!;
-            _select(specs.firstWhereOrNull((spec) => spec.technology == selected.technology) ?? specs.first);
-          },
+          options: movieShowTimes.versions,
+          selected: selected.version,
+          labelOf: AppService.api.showTimeVersionToDisplayString,
+          isAvailable: (version) => movieShowTimes.hasShowTimes(ShowTimeFilter(version: version, technology: selected.technology)),
+          onSelected: (version) => onChanged?.call(ShowTimeFilter(version: version, technology: selected.technology)),
         ),
 
         // Technology
-        if (technologyOptions.any((spec) => spec.technology != null)) ...[
+        if (technologies.any((technology) => technology != ShowTimeSpec.standardTechnologyLabel)) ...[
           AppResources.spacerTiny,
           _buildToggleRow(
             context,
-            values: technologyOptions,
-            selected: selected,
-            labelOf: (spec) => spec.technology ?? _defaultTechnologyLabel,
-            onSelected: _select,
+            options: technologies,
+            selected: selected.technology,
+            labelOf: (technology) => technology,
+            // Legend of the star shown on special showtimes
+            isMarked: movieShowTimes.mixesTechnologies(selected) ? (technology) => technology != ShowTimeSpec.standardTechnologyLabel : null,
+            isAvailable:(technology) => movieShowTimes.hasShowTimes(ShowTimeFilter(version: selected.version, technology: technology)),
+            onSelected:(technology) => onChanged?.call(ShowTimeFilter(version: selected.version, technology: technology)),
           ),
         ],
 
@@ -709,22 +709,44 @@ class _TagFilterSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildToggleRow<T>(BuildContext context, {required List<T> values, required T selected, required String Function(T) labelOf, required ValueChanged<T> onSelected}) {
+  /// Row of [options], preceded by an "all" one (`null`) if there is a choice to make.
+  /// Options that are not [isAvailable] are greyed out, but can still be selected.
+  Widget _buildToggleRow<T extends Object>(
+    BuildContext context, {
+    required List<T> options,
+    required T? selected,
+    required String Function(T) labelOf,
+    required bool Function(T) isAvailable,
+    required ValueChanged<T?> onSelected,
+    bool Function(T)? isMarked,
+  }) {
+    final values = <T?>[if (options.length > 1) null, ...options];
+    final shownAsSelected = selected ?? options.singleOrNull;   // A single option is always the selected one
+
     return HorizontalScrollFade(
       backgroundColor: context.colorScheme.surfaceContainerLow,
       fadeWidth: 30,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: ToggleButtons(
-          isSelected: values.map((value) => value == selected).toList(growable: false),
+          isSelected: values.map((value) => value == shownAsSelected).toList(growable: false),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           constraints: const BoxConstraints(minHeight: 0, minWidth: 0),
-          borderRadius: BorderRadius.circular(5),
-          onPressed: (index) => onSelected(values[index]),
+          borderRadius: AppResources.borderRadiusTiny,
+          onPressed: (index) {
+            final value = values[index];
+            if (value != shownAsSelected) onSelected(value);
+          },
           children: values.map((value) {
+            // The selected option is never greyed out, as it would look disabled
+            final isGreyedOut = value != null && value != shownAsSelected && !isAvailable(value);
+            final label = Text(
+              value == null ? allLabel : labelOf(value),
+              style: isGreyedOut ? TextStyle(color: context.colorScheme.onSurface.withValues(alpha: 0.38)) : null,
+            );
             return Padding(
               padding: const EdgeInsets.all(5),
-              child: Text(labelOf(value)),
+              child: value != null && (isMarked?.call(value) ?? false) ? SpecialMarker(isDimmed: isGreyedOut, child: label) : label,
             );
           }).toList(growable: false),
         ),
@@ -738,14 +760,14 @@ class TheaterShowTimesWidget extends StatelessWidget {
     super.key,
     required this.theaterName,
     required this.showTimes,
-    required this.filterName,
+    required this.markSpecialShowTimes,
     required this.scrollController,
     this.onShowtimePressed,
   });
 
   final String theaterName;
   final List<DayShowTimes> showTimes;
-  final String filterName;
+  final bool markSpecialShowTimes;
   final ScrollController scrollController;
   final ValueChanged<ShowTime>? onShowtimePressed;
 
@@ -771,7 +793,7 @@ class TheaterShowTimesWidget extends StatelessWidget {
         if (showTimes.every((dst) => dst.showTimes.isEmpty))
           Padding(
             padding: padding,
-            child: Text('Aucune séance en $filterName', style: TextStyle(color: context.colorScheme.onSurface.withValues(alpha: 0.38))),
+            child: Text('Aucune séance avec ces filtres', style: TextStyle(color: context.colorScheme.onSurface.withValues(alpha: 0.38))),
           )
         else
           () {
@@ -805,6 +827,7 @@ class TheaterShowTimesWidget extends StatelessWidget {
                         isEven: index.isEven,
                         width: textWidth,
                         timeStyle: timeStyle,
+                        markSpecialShowTimes: markSpecialShowTimes,
                         onPressed: onShowtimePressed,
                       );
                     }).toList()..insertBetween(AppResources.spacerTiny),
@@ -825,6 +848,7 @@ class _DayShowTimes extends StatelessWidget {
     required this.showtimes,
     required this.isEven,
     required this.width,
+    required this.markSpecialShowTimes,
     this.timeStyle,
     this.onPressed,
   });
@@ -833,8 +857,11 @@ class _DayShowTimes extends StatelessWidget {
   final List<ShowTime?> showtimes;
   final bool isEven;
   final double width;
+  final bool markSpecialShowTimes;
   final TextStyle? timeStyle;
   final ValueChanged<ShowTime>? onPressed;
+
+  static const _margin = 6.0;
 
   @override
   Widget build(BuildContext context) {
@@ -850,8 +877,8 @@ class _DayShowTimes extends StatelessWidget {
       } (),
       borderRadius: AppResources.borderRadiusCard,
       child: Container(
-        margin: const EdgeInsets.all(6),
-        width: width,   // Ensure uniform width (may be empty or smaller than others)
+        margin: const EdgeInsets.symmetric(vertical: _margin),
+        width: width + 2 * _margin,   // Ensure uniform width (may be empty or smaller than others). Horizontal margin is included, to be part of the times tap area.
         child: Column(
           children: [
             // Week day
@@ -875,12 +902,21 @@ class _DayShowTimes extends StatelessWidget {
                 formattedShowtime ?? '-',
                 style: timeStyle,
               );
-              if (formattedShowtime == null) return text;
-              return InkWell(
-                onTap: onPressed != null ? () => onPressed!(showtime!) : null,
-                child: text,
+
+              // Fill the whole width, and use padding instead of spacers between times, to enlarge the tap area
+              final cell = Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Center(
+                  child: markSpecialShowTimes && showtime != null && showtime.spec.isSpecial ? SpecialMarker(child: text) : text,
+                ),
               );
-            }).toList()..insertBetween(AppResources.spacerExtraTiny),
+              if (showtime == null) return cell;
+              return InkWell(
+                onTap: onPressed != null ? () => onPressed!(showtime) : null,
+                borderRadius: AppResources.borderRadiusTiny,
+                child: cell,
+              );
+            }),
 
           ],
         ),
@@ -889,15 +925,14 @@ class _DayShowTimes extends StatelessWidget {
   }
 }
 
-
 class MoviePageBloc with Disposable {
   MoviePageBloc(this.movieShowTimes) :
-    selectedSpec = DataStream(movieShowTimes.showTimesSpecOptions.first) {
+    selectedFilter = DataStream(_getInitialFilter(movieShowTimes)) {
     AnalyticsService.countEvent('movie_displayed', {
       'movieTitle': movieShowTimes.movie.title,
       'theaterCount': movieShowTimes.theatersShowTimes.length,
       'theatersId': movieShowTimes.theatersShowTimes.map((tst) => tst.theater).toIdListString(),
-      'availableSpec': movieShowTimes.showTimesSpecOptions.map((s) => s.toString()).join(','),
+      'availableSpec': movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
     });
   }
 
@@ -921,14 +956,42 @@ class MoviePageBloc with Disposable {
 
   final MovieShowTimes movieShowTimes;
 
-  final DataStream<ShowTimeSpec> selectedSpec;
+  final DataStream<ShowTimeFilter> selectedFilter;
+
+  /// Last filters chosen by the user, adapted to what exists for this movie.
+  static ShowTimeFilter _getInitialFilter(MovieShowTimes movieShowTimes) {
+    final savedTechnology = StorageService.technologyFilter;
+    final version = StorageService.versionFilter?.findClosest(movieShowTimes.versions);
+    final technology = movieShowTimes.technologies.contains(savedTechnology) ? savedTechnology : null;
+
+    // Both may exist for this movie, but never together: keep the version only, to not open on an empty list
+    final filter = ShowTimeFilter(version: version, technology: technology);
+    return movieShowTimes.hasShowTimes(filter) ? filter : ShowTimeFilter(version: version);
+  }
+
+  /// Apply [filter] chosen by the user, and remember it for the next movies.
+  void selectFilter(ShowTimeFilter filter) {
+    final previousFilter = selectedFilter.value;
+    selectedFilter.add(filter);
+
+    // A click changes a single filter. Don't save the other one: it may differ from the remembered one, if that one doesn't exist for this movie
+    if (filter.version != previousFilter.version) StorageService.saveVersionFilter(filter.version);
+    if (filter.technology != previousFilter.technology) StorageService.saveTechnologyFilter(filter.technology);
+
+    final version = filter.version;
+    AnalyticsService.countEvent('movie_spec_changed', {
+      'version': version == null ? _ShowTimeFilterSelector.allLabel : AppService.api.showTimeVersionToDisplayString(version),
+      'technology': filter.technology ?? _ShowTimeFilterSelector.allLabel,
+      'availableSpec': movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
+    });
+  }
 
   /// Simple cache for [getFormattedShowTimes]
-  final _formattedShowTimes = <ShowTimeSpec, List<FormattedTheaterShowTimes>>{};
+  final _formattedShowTimes = <ShowTimeFilter, List<FormattedTheaterShowTimes>>{};
 
   /// List of [FormattedTheaterShowTimes] for this [filter].
   /// Memoized in memory per [filter].
-  List<FormattedTheaterShowTimes> getFormattedShowTimes(ShowTimeSpec filter) {
+  List<FormattedTheaterShowTimes> getFormattedShowTimes(ShowTimeFilter filter) {
     return _formattedShowTimes.putIfAbsent(filter, () {
       // Compute days with show
       final daysWithShow = SplayTreeSet<Date>();
@@ -954,7 +1017,7 @@ class MoviePageBloc with Disposable {
 
   @override
   void dispose() {
-    selectedSpec.close();
+    selectedFilter.close();
     theaterShowTimesScrollControllers.values.forEach((c) => c.dispose());
     super.dispose();
   }
@@ -963,32 +1026,42 @@ class MoviePageBloc with Disposable {
 class FormattedTheaterShowTimes {
   FormattedTheaterShowTimes(this.theater, List<ShowTime> showTimes, Set<Date> datesWithShow) {
     formattedShowTimes = () {
-      // List all different times
-      final timesRef = SplayTreeSet.of(showTimes.map((st) => st.dateTime.toTime));
+      // Organise showtimes per day, then per time (several showtimes may share the same time, e.g. in different rooms)
+      final showTimesMap = SplayTreeMap<Date, Map<Time, List<ShowTime>>>();
 
-      // Build a map of <time reference, index>
-      final timesRefMap = Map.fromIterables(timesRef, List.generate(timesRef.length, (index) => index));
+      // All different times, with the number of rows each one needs (max showtimes sharing this time on a same day)
+      final rowCounts = SplayTreeMap<Time, int>();
 
-      // Organise showtimes per day
-      final showTimesMap = SplayTreeMap<Date, DayShowTimes>();
       for (final showTime in showTimes) {
-        final date = showTime.dateTime.toDate;
         final time = showTime.dateTime.toTime;
-
-        // Get day list or create it
-        final dayShowTimes = showTimesMap.putIfAbsent(date, () => DayShowTimes(date, List.filled(timesRef.length, null, growable: false)));
-
-        // Set showTime at right index
-        dayShowTimes.showTimes[timesRefMap[time]!] = showTime;
+        final dayShowTimes = showTimesMap.putIfAbsent(showTime.dateTime.toDate, () => {});
+        final sameTimeShowTimes = dayShowTimes.putIfAbsent(time, () => [])..add(showTime);
+        rowCounts[time] = max(rowCounts[time] ?? 0, sameTimeShowTimes.length);
       }
 
       // Add remaining empty dates (without show), so that all theaters have the same dates for visual alignment
       for (final date in datesWithShow) {
-        showTimesMap.putIfAbsent(date, () => DayShowTimes(date, List.empty()));
+        showTimesMap.putIfAbsent(date, () => {});
       }
 
-      // Return value
-      return showTimesMap.values.toList(growable: false);
+      // Build the rows of each day, so that a given time is on the same rows for all days
+      final days = <DayShowTimes>[];
+      for (final MapEntry(key: date, value: dayShowTimes) in showTimesMap.entries) {
+        final rows = <ShowTime?>[];
+        if (dayShowTimes.isNotEmpty) {    // A day without show stays empty
+          for (final MapEntry(key: time, value: rowCount) in rowCounts.entries) {
+            final sameTimeShowTimes = dayShowTimes[time] ?? const [];
+
+            // Add the showtimes of this day at this time (may be none)
+            rows.addAll(sameTimeShowTimes);
+
+            // Fill the remaining rows with empty cells, to align with other days that may have more showtimes at this time
+            rows.addAll(List.filled(rowCount - sameTimeShowTimes.length, null));
+          }
+        }
+        days.add(DayShowTimes(date, rows));
+      }
+      return days;
     } ();
   }
 

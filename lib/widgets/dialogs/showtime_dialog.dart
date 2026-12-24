@@ -5,6 +5,7 @@ import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/app_service.dart';
 import 'package:cinetime/services/review_service.dart';
 import 'package:cinetime/utils/_utils.dart';
+import 'package:cinetime/widgets/_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -146,12 +147,24 @@ class _ShowtimeDialogState extends State<ShowtimeDialog> {
             },
           ),
 
-          // Language
+          // Language and format
           AppResources.spacerSmall,
-          Text(
-            AppService.api.showTimeSpecToDisplayString(widget.showtime.spec),
-            style: context.textTheme.titleLarge,
-          ),
+          _buildSpec(context),
+
+          // Special format legend
+          if (widget.showtime.spec.isSpecial)...[
+            AppResources.spacerTiny,
+            Text.rich(
+              const TextSpan(
+                children: [
+                  TextSpan(text: '${SpecialMarker.symbol} ', style: TextStyle(color: SpecialMarker.color)),
+                  TextSpan(text: 'Format spécial, supplément possible'),
+                ],
+              ),
+              style: context.textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+          ],
 
           // Buttons
           AppResources.spacerLarge,
@@ -193,6 +206,14 @@ class _ShowtimeDialogState extends State<ShowtimeDialog> {
         ],
       ),
     );
+  }
+
+  Widget _buildSpec(BuildContext context) {
+    final text = Text(
+      AppService.api.showTimeSpecToDisplayString(widget.showtime.spec),
+      style: context.textTheme.titleLarge,
+    );
+    return widget.showtime.spec.isSpecial ? SpecialMarker(child: text) : text;
   }
 
   Future<void> _share() async {

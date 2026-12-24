@@ -223,7 +223,7 @@ class _CountryToggle extends StatelessWidget {
           isSelected: [country == Country.france, country == Country.belgium],
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           constraints: const BoxConstraints(minHeight: 0, minWidth: 0),
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: AppResources.borderRadiusTiny,
           color: AppResources.colorLightGrey,
           selectedColor: Colors.white,
           borderColor: AppResources.colorLightGrey,

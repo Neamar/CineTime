@@ -79,15 +79,28 @@ class MovieShowTimes {
     return options.toList(growable: false);
   } ();
 
-  /// [showTimesSpecOptions] grouped by audio version + subtitles (keys have no technology), order preserved.
-  late final Map<ShowTimeSpec, List<ShowTimeSpec>> showTimesSpecOptionsByAudioSubtitles =
-      showTimesSpecOptions.groupListsBy((spec) => spec.withoutTechnology);
+  /// Versions of all showtimes, sorted (order kept from [showTimesSpecOptions]).
+  late final List<ShowTimeVersion> versions = showTimesSpecOptions.map((spec) => spec.version).toSet().toList(growable: false);
+
+  /// Technology labels of all showtimes, standard first.
+  late final List<String> technologies = showTimesSpecOptions
+      .map((spec) => spec.technology)
+      .toSet()
+      .sortedBy((technology) => technology ?? '')
+      .map((technology) => technology ?? ShowTimeSpec.standardTechnologyLabel)
+      .toList(growable: false);
+
+  /// Whether at least one showtime matches [filter].
+  bool hasShowTimes(ShowTimeFilter filter) => showTimesSpecOptions.any(filter.matches);
+
+  /// Whether [filter] mixes several technologies, so special ones need to be told apart.
+  bool mixesTechnologies(ShowTimeFilter filter) => filter.technology == null && technologies.length > 1;
 
   /// Total number of showtimes across all theaters, whatever their spec.
   late final int showTimesCount = theatersShowTimes.map((tst) => tst.showTimes.length).sum;
 
-  /// Number of showtimes across all theaters matching [spec].
-  int getFilteredShowTimesCount(ShowTimeSpec spec) => theatersShowTimes.map((tst) => tst.getFilteredShowTimes(spec).length).sum;
+  /// Number of showtimes across all theaters matching [filter].
+  int getFilteredShowTimesCount(ShowTimeFilter filter) => theatersShowTimes.map((tst) => tst.getFilteredShowTimes(filter).length).sum;
 
   /// The earliest upcoming showtime date across all theaters.
   late final DateTime? nextShowDate = theatersShowTimes
@@ -119,11 +132,11 @@ class TheaterShowTimes {
 
 
   /// Simple cache for [getFilteredShowTimes]
-  final _filteredShowTimes = <ShowTimeSpec, List<ShowTime>>{};
+  final _filteredShowTimes = <ShowTimeFilter, List<ShowTime>>{};
 
-  /// Return showtimes filtered by [spec].
-  /// Memoized in memory per [spec].
-  List<ShowTime> getFilteredShowTimes(ShowTimeSpec spec) => _filteredShowTimes.putIfAbsent(spec, () => showTimes.where((st) => st.spec == spec).toList(growable: false));
+  /// Return showtimes matching [filter].
+  /// Memoized in memory per [filter].
+  List<ShowTime> getFilteredShowTimes(ShowTimeFilter filter) => _filteredShowTimes.putIfAbsent(filter, () => showTimes.where((st) => filter.matches(st.spec)).toList(growable: false));
 
 
   /// All dates with at least a show, without duplicates, sorted.
@@ -131,11 +144,11 @@ class TheaterShowTimes {
 
 
   /// Simple cache for [getFilteredDayWithShow]
-  final _filteredDayWithShow = <ShowTimeSpec, SplayTreeSet<Date>>{};
+  final _filteredDayWithShow = <ShowTimeFilter, SplayTreeSet<Date>>{};
 
-  /// All dates with at least a show, filtered by [spec], without duplicates, sorted.
-  /// Memoized in memory per [spec].
-  SplayTreeSet<Date> getFilteredDayWithShow(ShowTimeSpec spec) => _filteredDayWithShow.putIfAbsent(spec, () => getFilteredShowTimes(spec).daysWithShow);
+  /// All dates with at least a show matching [filter], without duplicates, sorted.
+  /// Memoized in memory per [filter].
+  SplayTreeSet<Date> getFilteredDayWithShow(ShowTimeFilter filter) => _filteredDayWithShow.putIfAbsent(filter, () => getFilteredShowTimes(filter).daysWithShow);
 
 
   /// Return a short summary of the next showtimes
@@ -201,40 +214,112 @@ class ShowTime {
   final String? ticketingUrl;
 }
 
-class ShowTimeSpec implements Comparable<ShowTimeSpec> {
-  const ShowTimeSpec({
-    required this.audioVersion,
-    this.subtitles = const {},
+/// Showtimes selection criteria, `null` meaning all.
+class ShowTimeFilter {
+  const ShowTimeFilter({
+    this.version,
     this.technology,
   });
 
-  // Audio version
-  final ShowAudioVersion audioVersion;
+  /// Audio version + subtitles
+  final ShowTimeVersion? version;
 
-  /// Subtitles
-  final Set<ShowSubtitles> subtitles;
+  /// Technology label, see [ShowTimeSpec.technologyLabel]
+  final String? technology;
+
+  bool matches(ShowTimeSpec spec) =>
+      (version == null || spec.version == version) &&
+      (technology == null || spec.technologyLabel == technology);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+          other is ShowTimeFilter &&
+              runtimeType == other.runtimeType &&
+              version == other.version &&
+              technology == other.technology;
+
+  @override
+  int get hashCode => Object.hash(version, technology);
+}
+
+class ShowTimeSpec implements Comparable<ShowTimeSpec> {
+  const ShowTimeSpec({
+    required this.version,
+    this.technology,
+  });
+
+  static const standardTechnologyLabel = '2D';
+
+  /// Audio version + subtitles
+  final ShowTimeVersion version;
 
   /// Technology, already formatted for display by the API client (`null` for a standard 2D projection).
   /// Examples: 3D, IMAX, IMAX 3D, LaserUltra, 4DX 3D, ...
   final String? technology;
 
-  /// This spec without its technology, to group specs by audio version + subtitles.
-  ShowTimeSpec get withoutTechnology => ShowTimeSpec(audioVersion: audioVersion, subtitles: subtitles);
+  /// [technology], with a label for a standard projection too.
+  String get technologyLabel => technology ?? standardTechnologyLabel;
+
+  /// Whether this is not a standard projection.
+  bool get isSpecial => technology != null;
 
   @override
   int compareTo(ShowTimeSpec other) {
-    // 1. Compare audio version
-    final audioVersionComparison = Enum.compareByIndex(audioVersion, other.audioVersion);
-    if (audioVersionComparison != 0) return audioVersionComparison;
+    // 1. Compare version
+    final versionComparison = version.compareTo(other.version);
+    if (versionComparison != 0) return versionComparison;
 
-    // 2. Compare subtitles by length (shorter first), then by content (so specs with different subtitles never compare equal)
+    // 2. Compare technology
+    return (technology ?? '').compareTo(other.technology ?? '');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+          other is ShowTimeSpec &&
+              runtimeType == other.runtimeType &&
+              version == other.version &&
+              technology == other.technology;
+
+  @override
+  int get hashCode => version.hashCode ^ technology.hashCode;
+}
+
+/// Audio version + subtitles of a showtime (VO, VF, VOST, ...)
+class ShowTimeVersion implements Comparable<ShowTimeVersion> {
+  const ShowTimeVersion({
+    required this.audio,
+    this.subtitles = const {},
+  });
+  factory ShowTimeVersion.fromJson(Map<String, dynamic> json) => ShowTimeVersion(
+    audio: ShowAudioVersion.values.byName(json['audio']),
+    subtitles: {for (final name in json['subtitles']) ShowSubtitles.values.byName(name)},
+  );
+
+  // Audio version
+  final ShowAudioVersion audio;
+
+  /// Subtitles
+  final Set<ShowSubtitles> subtitles;
+
+  /// Closest version to this one among [versions] (sorted), or `null` if none has the same audio.
+  /// Prefers the most subtitles in common, then any subtitles if this one has some (or none if it has none), then the first one.
+  ShowTimeVersion? findClosest(Iterable<ShowTimeVersion> versions) => maxBy(
+    versions.where((version) => version.audio == audio),
+    (version) => version.subtitles.intersection(subtitles).length * 2 + (version.subtitles.isEmpty == subtitles.isEmpty ? 1 : 0),
+  );
+
+  @override
+  int compareTo(ShowTimeVersion other) {
+    // 1. Compare audio version
+    final audioComparison = Enum.compareByIndex(audio, other.audio);
+    if (audioComparison != 0) return audioComparison;
+
+    // 2. Compare subtitles by length (shorter first), then by content (so versions with different subtitles never compare equal)
     final subtitleLengthComparison = subtitles.length.compareTo(other.subtitles.length);
     if (subtitleLengthComparison != 0) return subtitleLengthComparison;
-    final subtitleContentComparison = subtitles.map((s) => s.code).compareUnordered(other.subtitles.map((s) => s.code));
-    if (subtitleContentComparison != 0) return subtitleContentComparison;
-
-    // 3. Compare technology
-    return (technology ?? '').compareTo(other.technology ?? '');
+    return subtitles.map((s) => s.code).compareUnordered(other.subtitles.map((s) => s.code));
   }
 
   static const _setEquality = SetEquality();
@@ -242,14 +327,18 @@ class ShowTimeSpec implements Comparable<ShowTimeSpec> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-          other is ShowTimeSpec &&
+          other is ShowTimeVersion &&
               runtimeType == other.runtimeType &&
-              audioVersion == other.audioVersion &&
-              _setEquality.equals(subtitles, other.subtitles) &&
-              technology == other.technology;
+              audio == other.audio &&
+              _setEquality.equals(subtitles, other.subtitles);
 
   @override
-  int get hashCode => audioVersion.hashCode ^ _setEquality.hash(subtitles) ^ technology.hashCode;
+  int get hashCode => audio.hashCode ^ _setEquality.hash(subtitles);
+
+  Map<String, dynamic> toJson() => {
+    'audio': audio.name,
+    'subtitles': subtitles.map((s) => s.name).toList(growable: false),
+  };
 }
 
 enum ShowAudioVersion {
