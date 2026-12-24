@@ -732,7 +732,7 @@ class _ShowTimeFilterSelector extends StatelessWidget {
           isSelected: values.map((value) => value == shownAsSelected).toList(growable: false),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           constraints: const BoxConstraints(minHeight: 0, minWidth: 0),
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: AppResources.borderRadiusTiny,
           onPressed: (index) {
             final value = values[index];
             if (value != shownAsSelected) onSelected(value);
