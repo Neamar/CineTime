@@ -6,6 +6,7 @@ import 'package:cinetime/pages/_pages.dart';
 import 'package:cinetime/resources/_resources.dart';
 import 'package:cinetime/services/analytics_service.dart';
 import 'package:cinetime/services/app_service.dart';
+import 'package:cinetime/services/storage_service.dart';
 import 'package:cinetime/widgets/_widgets.dart';
 import 'package:cinetime/utils/_utils.dart';
 import 'package:cinetime/widgets/dialogs/showtime_dialog.dart';
@@ -337,15 +338,7 @@ class _MoviePageContentState extends State<_MoviePageContent> with BlocProvider<
                                         child: _ShowTimeFilterSelector(
                                           movieShowTimes: widget.movieShowTimes,
                                           selected: filter,
-                                          onChanged: (value) {
-                                            bloc.selectedFilter.add(value);
-                                            final version = value.version;
-                                            AnalyticsService.countEvent('movie_spec_changed', {
-                                              'version': version == null ? _ShowTimeFilterSelector.allLabel : AppService.api.showTimeVersionToDisplayString(version),
-                                              'technology': value.technology ?? _ShowTimeFilterSelector.allLabel,
-                                              'availableSpec': widget.movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
-                                            });
-                                          },
+                                          onChanged: bloc.selectFilter,
                                         ),
                                       ),
                                     ),
@@ -923,7 +916,7 @@ class _DayShowTimes extends StatelessWidget {
 
 class MoviePageBloc with Disposable {
   MoviePageBloc(this.movieShowTimes) :
-    selectedFilter = DataStream(const ShowTimeFilter()) {
+    selectedFilter = DataStream(_getInitialFilter(movieShowTimes)) {
     AnalyticsService.countEvent('movie_displayed', {
       'movieTitle': movieShowTimes.movie.title,
       'theaterCount': movieShowTimes.theatersShowTimes.length,
@@ -953,6 +946,34 @@ class MoviePageBloc with Disposable {
   final MovieShowTimes movieShowTimes;
 
   final DataStream<ShowTimeFilter> selectedFilter;
+
+  /// Last filters chosen by the user, adapted to what exists for this movie.
+  static ShowTimeFilter _getInitialFilter(MovieShowTimes movieShowTimes) {
+    final savedTechnology = StorageService.technologyFilter;
+    final version = StorageService.versionFilter?.findClosest(movieShowTimes.versions);
+    final technology = movieShowTimes.technologies.contains(savedTechnology) ? savedTechnology : null;
+
+    // Both may exist for this movie, but never together: keep the version only, to not open on an empty list
+    final filter = ShowTimeFilter(version: version, technology: technology);
+    return movieShowTimes.hasShowTimes(filter) ? filter : ShowTimeFilter(version: version);
+  }
+
+  /// Apply [filter] chosen by the user, and remember it for the next movies.
+  void selectFilter(ShowTimeFilter filter) {
+    final previousFilter = selectedFilter.value;
+    selectedFilter.add(filter);
+
+    // A click changes a single filter. Don't save the other one: it may differ from the remembered one, if that one doesn't exist for this movie
+    if (filter.version != previousFilter.version) StorageService.saveVersionFilter(filter.version);
+    if (filter.technology != previousFilter.technology) StorageService.saveTechnologyFilter(filter.technology);
+
+    final version = filter.version;
+    AnalyticsService.countEvent('movie_spec_changed', {
+      'version': version == null ? _ShowTimeFilterSelector.allLabel : AppService.api.showTimeVersionToDisplayString(version),
+      'technology': filter.technology ?? _ShowTimeFilterSelector.allLabel,
+      'availableSpec': movieShowTimes.showTimesSpecOptions.map(AppService.api.showTimeSpecToDisplayString).join(','),
+    });
+  }
 
   /// Simple cache for [getFormattedShowTimes]
   final _formattedShowTimes = <ShowTimeFilter, List<FormattedTheaterShowTimes>>{};

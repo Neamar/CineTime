@@ -292,12 +292,23 @@ class ShowTimeVersion implements Comparable<ShowTimeVersion> {
     required this.audio,
     this.subtitles = const {},
   });
+  factory ShowTimeVersion.fromJson(Map<String, dynamic> json) => ShowTimeVersion(
+    audio: ShowAudioVersion.values.byName(json['audio']),
+    subtitles: {for (final name in json['subtitles']) ShowSubtitles.values.byName(name)},
+  );
 
   // Audio version
   final ShowAudioVersion audio;
 
   /// Subtitles
   final Set<ShowSubtitles> subtitles;
+
+  /// Closest version to this one among [versions] (sorted), or `null` if none has the same audio.
+  /// Prefers the most subtitles in common, then any subtitles if this one has some (or none if it has none), then the first one.
+  ShowTimeVersion? findClosest(Iterable<ShowTimeVersion> versions) => maxBy(
+    versions.where((version) => version.audio == audio),
+    (version) => version.subtitles.intersection(subtitles).length * 2 + (version.subtitles.isEmpty == subtitles.isEmpty ? 1 : 0),
+  );
 
   @override
   int compareTo(ShowTimeVersion other) {
@@ -323,6 +334,11 @@ class ShowTimeVersion implements Comparable<ShowTimeVersion> {
 
   @override
   int get hashCode => audio.hashCode ^ _setEquality.hash(subtitles);
+
+  Map<String, dynamic> toJson() => {
+    'audio': audio.name,
+    'subtitles': subtitles.map((s) => s.name).toList(growable: false),
+  };
 }
 
 enum ShowAudioVersion {
