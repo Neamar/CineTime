@@ -861,6 +861,8 @@ class _DayShowTimes extends StatelessWidget {
   final TextStyle? timeStyle;
   final ValueChanged<ShowTime>? onPressed;
 
+  static const _margin = 6.0;
+
   @override
   Widget build(BuildContext context) {
     // Theme
@@ -875,8 +877,8 @@ class _DayShowTimes extends StatelessWidget {
       } (),
       borderRadius: AppResources.borderRadiusCard,
       child: Container(
-        margin: const EdgeInsets.all(6),
-        width: width,   // Ensure uniform width (may be empty or smaller than others)
+        margin: const EdgeInsets.symmetric(vertical: _margin),
+        width: width + 2 * _margin,   // Ensure uniform width (may be empty or smaller than others). Horizontal margin is included, to be part of the times tap area.
         child: Column(
           children: [
             // Week day
@@ -900,12 +902,21 @@ class _DayShowTimes extends StatelessWidget {
                 formattedShowtime ?? '-',
                 style: timeStyle,
               );
-              if (formattedShowtime == null) return text;
-              return InkWell(
-                onTap: onPressed != null ? () => onPressed!(showtime!) : null,
-                child: markSpecialShowTimes && showtime!.spec.isSpecial ? SpecialMarker(child: text) : text,
+
+              // Fill the whole width, and use padding instead of spacers between times, to enlarge the tap area
+              final cell = Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Center(
+                  child: markSpecialShowTimes && showtime != null && showtime.spec.isSpecial ? SpecialMarker(child: text) : text,
+                ),
               );
-            }).toList()..insertBetween(AppResources.spacerExtraTiny),
+              if (showtime == null) return cell;
+              return InkWell(
+                onTap: onPressed != null ? () => onPressed!(showtime) : null,
+                borderRadius: AppResources.borderRadiusTiny,
+                child: cell,
+              );
+            }),
 
           ],
         ),
